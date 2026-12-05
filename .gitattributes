@@ -4,3 +4,4 @@
 *.whl binary
 *.gz binary
 *.zip binary
+*.pkg binary

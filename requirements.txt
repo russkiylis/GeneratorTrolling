@@ -1,12 +1,15 @@
-# Offline bundle: CPython 3.12 on macOS and CPython 3.13 on Windows.
+# Offline bundle: CPython 3.12 and 3.13 on macOS and CPython 3.13 on Windows.
 python-docx==1.2.0 \
     --hash=sha256:3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7
 lxml==6.2.1 \
+    --hash=sha256:759d057e3e59f5aace82069c7855016f5a0cb86e2fef517db1e64492efcd4bed \
     --hash=sha256:312dcab1b25318de631490c7ba849bf4fcaa93715a3f79ac1ef05c4f2835a368 \
     --hash=sha256:55b9e8ce2531603df4e7e82b2b9a8a9bbd76280cc690e305833e639e0824d85e \
     --hash=sha256:5b432241fc61f00e72593a8c7395d571d43c5bf10057875925e53086f6e6df14 \
     --hash=sha256:d54ba3ba23f35f71d555214dcd1e41efce9ce213dba01140d5b47f76739c0b5e
 Pillow==13.0.0 \
+    --hash=sha256:f11a3c1358bb3c68012a7b1f41b223c3db9f7bfde90b481df028cfe1c3363313 \
+    --hash=sha256:ef5fe6b7db3f501c56000ba8fe7c7e1a35ca1d45824fbeb95a67daa85cff4dbe \
     --hash=sha256:12b0fa15879fe5a9d9eebe66e4e2d74128a773b1a4448010c9c714f45e04b9d8 \
     --hash=sha256:40a266371ece581e5de13b6635ef78d7487824af80561b6ca27694a88c19bc0f \
     --hash=sha256:67c8d44ad89fa7eb88de5d6ef6199b1e03dd24974f85a67639fc8badb801fe79 \

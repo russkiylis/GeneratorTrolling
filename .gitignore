@@ -36,6 +36,6 @@ Desktop.ini
 # Комплект автономной установки входит в репозиторий
 !/dependencies/
 !/dependencies/**/
-!/dependencies/macos-*/python.tar.gz
+!/dependencies/macos/*.pkg
 !/dependencies/windows-*/python.zip
 !/dependencies/wheels/*.whl
