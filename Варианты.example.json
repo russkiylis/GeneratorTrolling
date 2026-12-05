@@ -1,0 +1,30 @@
+[
+  {
+    "group": "0000",
+    "name": "Учебный пример А",
+    "variant": "1",
+    "row": 1,
+    "type": 1,
+    "params": {
+      "quartz_khz": 1200,
+      "lower_mhz": 4,
+      "upper_mhz": 16,
+      "order": 5,
+      "step_khz": 2
+    }
+  },
+  {
+    "group": "0000",
+    "name": "Учебный пример Б",
+    "variant": "2",
+    "row": 2,
+    "type": 1,
+    "params": {
+      "quartz_khz": 900,
+      "lower_mhz": 6,
+      "upper_mhz": 24,
+      "order": 4,
+      "step_khz": 10
+    }
+  }
+]

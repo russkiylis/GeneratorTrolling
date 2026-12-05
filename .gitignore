@@ -1,0 +1,41 @@
+# Личные ведомости и выгрузки расчётов
+/*.json
+!/Варианты.example.json
+Варианты*.json.bak
+Варианты*.json~
+/Результаты/
+*.xls
+*.xlsx
+*.docx
+*.pdf
+~$*
+
+# Локальные окружения и кэши
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+
+# ОС, редакторы и локальные архивы сборки
+.DS_Store
+._*
+__MACOSX/
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.log
+/*.zip
+
+# Комплект автономной установки входит в репозиторий
+!/dependencies/
+!/dependencies/**/
+!/dependencies/macos-*/python.tar.gz
+!/dependencies/windows-*/python.zip
+!/dependencies/wheels/*.whl

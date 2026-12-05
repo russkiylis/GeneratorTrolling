@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>ССЧ · Калькулятор курсовой</title>
+<style>
+:root {
+  --ink:#152a38; --muted:#506370; --blue:#155ca1; --deep:#124e87; --wash:#edf4f9;
+  --paper:#fcfbf8; --surface:#fff; --line:#d4dce0; --neutral:#f1f3f3; --danger:#9d3029;
+  --sans:"Inter","Avenir Next",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --serif:"STIX Two Text","Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.48 var(--sans) }
+h1,h2,h3,h4,p,dl,dd,figure { margin:0 }
+button,input,select,summary { font:inherit }
+button,select,summary { cursor:pointer }
+button:disabled { cursor:default }
+:focus-visible { outline:3px solid #2683c4; outline-offset:3px }
+.wrap { max-width:1450px; margin:auto; padding-inline:clamp(18px,4.7vw,78px) }
+header { background:#182f40; color:#fff }
+.identity { min-height:68px; display:flex; align-items:center; gap:13px }
+.identity svg { width:36px; height:36px; color:#8bc7ee; flex:none }
+.identity strong { font-size:17px; font-weight:650; letter-spacing:-.025em }
+.identity span { padding-left:15px; border-left:1px solid #56707f; color:#c6d6df; font-size:14px }
+.title { padding:32px 0 21px }
+h1 { font:500 clamp(38px,4.2vw,62px)/1.08 var(--serif); letter-spacing:-.052em }
+.tabs { display:flex; gap:4px; border-bottom:1px solid #becbd1; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin }
+.tab { flex:none; padding:12px 17px; margin:0; border:0; border-bottom:3px solid transparent; background:none;
+  color:var(--muted); font-size:14px; font-weight:600; min-height:49px; white-space:nowrap }
+.tab[aria-current] { color:var(--deep); border-color:var(--blue); background:linear-gradient(0deg,#e7f0f7 0,transparent 90%) }
+.tab small { font-size:.91em; margin-left:.4em; font-weight:450 }
+.tab:disabled { color:#687781 }
+main { display:grid; grid-template-columns:minmax(250px,292px) minmax(0,1fr); gap:clamp(24px,3.6vw,56px); align-items:start; padding:30px 0 72px }
+.side { min-width:0 }
+.settings { background:var(--surface); border:1px solid var(--line); border-radius:10px }
+.side h2 { font-size:18px; line-height:1.3; font-weight:650; letter-spacing:-.025em; margin-bottom:16px }
+.preset,.fields,.actions { padding:19px 20px }
+.preset { border-bottom:1px solid var(--line) }
+.picker summary { display:flex; gap:8px; align-items:center; justify-content:space-between; color:var(--deep); font-size:14px; font-weight:600; list-style:none }
+.picker summary::-webkit-details-marker { display:none }
+.picker summary::after { content:""; width:7px; height:7px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg); margin-right:3px; flex:none }
+.picker[open] summary::after { transform:rotate(225deg) }
+.pickbody { display:grid; gap:7px; padding-top:12px }
+input, select { max-width:100%; min-width:0; color:var(--ink); border:1px solid #bfcbd1; padding:8px 10px; border-radius:5px; background:#fff }
+select { font-size:13px; min-height:38px }
+#search { width:100%; font-size:14px }
+#variant-note { font-size:12px; color:var(--muted) }
+.fields { display:grid; gap:13px; margin:0; border:0 }
+.field { display:block; min-width:0 }
+.label { display:block; font-size:13px; font-weight:600; margin-bottom:4px }
+.value { display:flex; align-items:baseline; min-width:0; border:1px solid #bcc9cf; border-radius:5px; transition:border-color .15s }
+.value:focus-within { border-color:var(--blue); box-shadow:0 0 0 2px #d8eafa }
+.value input { border:0; outline:none; border-radius:5px; width:100%; flex:1; padding:8px 10px; font-size:16px; font-variant-numeric:tabular-nums }
+.value span { color:var(--muted); padding-right:10px; font-size:12px }
+.help { display:block; margin-top:5px; color:var(--muted); font-size:12px }
+.actions { padding-top:0 }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:42px; padding:8px 15px; border:1px solid var(--blue); border-radius:5px; background:var(--blue); color:#fff; font-size:14px; font-weight:600 }
+.btn:hover:not(:disabled) { background:var(--deep) }
+.btn:disabled { opacity:.5 }
+.actions .btn { width:100% }
+.btn.secondary { border-color:#adc6da; background:white; color:var(--deep) }
+.btn.secondary:hover:not(:disabled) { background:var(--wash) }
+.btn svg { width:17px; height:17px; flex:none }
+.report { min-width:0 }
+.report-top { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:2px 0 17px }
+.report-name h2 { font:550 clamp(27px,2.7vw,39px)/1.15 var(--serif); letter-spacing:-.034em }
+#feedback { font-size:14px; color:var(--muted); margin-bottom:12px }
+#feedback:empty { display:none }
+#feedback.error { color:var(--danger); padding:11px 13px; border-left:3px solid var(--danger); background:#fff1ed }
+.metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-block:1px solid var(--line); padding:16px 0; margin-bottom:22px }
+.metric { padding:0 clamp(8px,1.5vw,22px); border-left:1px solid var(--line) }
+.metric:first-child { border:0; padding-left:0 }
+.metric dt { color:var(--muted); font-size:12px; margin-bottom:5px }
+.metric dd { white-space:nowrap; color:var(--deep); font:550 clamp(23px,2.1vw,32px)/1.1 var(--sans); letter-spacing:-.035em; font-variant-numeric:tabular-nums }
+.metric dd span { margin-left:4px; font-size:13px; color:var(--muted); font-weight:500; letter-spacing:normal }
+.paper { background:white; border:1px solid var(--line); border-top:3px solid #537995; border-radius:3px; padding:clamp(19px,3vw,43px) }
+.paper p { font:normal 18px/1.57 var(--serif); max-width:86ch; margin:.6em 0 }
+.paper h3,.paper h4 { line-height:1.25; letter-spacing:-.023em; margin:1.45em 0 .45em; clear:both }
+.paper h3 { font-family:var(--serif); font-size:26px; font-weight:600 }
+.paper h4 { font-size:17px; font-weight:600; color:var(--deep) }
+.paper > :first-child { margin-top:0 }
+.paper > :last-child { margin-bottom:0 }
+.equation { overflow-x:auto; max-width:100%; text-align:center; padding:9px 3px; margin:2px 0; scrollbar-width:thin; color:#152d42 }
+.equation math { display:inline math; math-style:normal; font-family:"STIX Two Math","Cambria Math",math; font-size:clamp(18px,1.4vw,22px); line-height:1.2 }
+.equation-fallback { font:18px/1.6 var(--serif) }
+.diagram { margin:20px 0; text-align:center }
+.diagram img { width:100%; max-width:760px; height:auto; display:block; margin:0 auto }
+.diagram figcaption { margin-top:8px; color:var(--muted); font-size:13px }
+.diagram .figure-error { color:var(--danger); font:14px/1.4 var(--sans) }
+.empty { padding:22px 16px; background:var(--wash); color:var(--muted); border-radius:5px; font-size:14px }
+noscript { display:block; margin:16px auto; color:var(--danger) }
+@media(max-width:850px) {
+  .wrap { padding-inline:19px }
+  main { grid-template-columns:225px minmax(0,1fr); gap:16px }
+  .fields,.preset,.actions { padding-inline:14px }
+  .tab { padding-inline:12px }
+  .tab small { display:none }
+  .metrics { gap:5px }
+  .metric { padding-inline:8px }
+}
+@media(max-width:650px) {
+  .identity { min-height:53px }
+  .identity span { display:none }
+  .identity svg { width:29px; height:29px }
+  .title { padding:23px 0 12px }
+  main { display:block; padding:17px 0 40px }
+  .tab { padding:9px 15px; min-height:43px }
+  .side { margin-bottom:20px }
+  .preset { padding-block:12px }
+  .preset h2 { margin-bottom:7px }
+  .fields { grid-template-columns:1fr 1fr; padding-block:12px; gap:10px }
+  .actions { padding-bottom:13px }
+  .help { font-size:11px }
+  .paper { padding:15px 12px }
+  .metrics { padding-block:12px }
+  .metric dt { font-size:11px }
+  .metric dd { font-size:22px }
+  .metric dd span { font-size:11px }
+  .paper p { font-size:17px }
+}
+@media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+</style>
+</head>
+<body>
+<header><div class="wrap identity">
+<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M1 19h6c3.4 0 3.4-10 6.5-10 4 0 4.3 18 8 18 3.5 0 3.6-10 7.2-10H35" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M1 25h6m22-14h6" stroke="currentColor" stroke-width="1" opacity=".6"/></svg>
+<strong>Формирование сигнала</strong><span>Курсовая работа</span></div></header>
+<div class="wrap">
+<div class="title"><h1>Калькулятор курсовой</h1></div>
+<nav class="tabs" aria-label="Разделы курсовой работы">
+<button class="tab" type="button" disabled title="Расчёт АГ появится позже">АГ <small>Автогенератор</small></button>
+<button class="tab" type="button" disabled title="Расчёт ГВВ появится позже">ГВВ <small>Усилитель мощности</small></button>
+<button class="tab" type="button" aria-current="page" id="current-section">ССЧ <small>Синтезатор частот</small></button>
+<button class="tab" type="button" disabled title="Расчёт БКФ появится позже">БКФ <small>Блок фильтров</small></button>
+</nav>
+<noscript>Включи JavaScript в браузере, чтобы рассчитать раздел.</noscript>
+<main>
+<aside class="side"><form id="parameters" class="settings" autocomplete="off">
+<div class="preset">
+<h2>Исходные данные</h2>
+<details id="picker" class="picker" open><summary><span id="variant-title">Вариант из списка</span></summary>
+<div class="pickbody"><label class="label" for="search">Поиск по ведомости</label><input id="search" type="search" autocomplete="off" placeholder="Фамилия или группа">
+<select id="variant" aria-label="Задание из ведомости"><option value="">Выбери вариант</option></select>
+<div id="variant-note" aria-live="polite"></div></div>
+</details></div>
+<fieldset class="fields" aria-label="Параметры синтезатора">
+<label class="field"><span class="label">Нижняя частота</span><span class="value"><input name="lower_mhz" inputmode="decimal" required><span>МГц</span></span></label>
+<label class="field"><span class="label">Верхняя граница</span><span class="value"><input name="upper_mhz" inputmode="decimal" required><span>МГц</span></span><span class="help">Верхняя граница исключена из сетки.</span></label>
+<label class="field"><span class="label">Шаг сетки</span><span class="value"><input name="step_khz" inputmode="decimal" required><span>кГц</span></span></label>
+<label class="field"><span class="label">Частота кварца</span><span class="value"><input name="quartz_khz" inputmode="decimal" required><span>кГц</span></span></label>
+<label class="field"><span class="label">Максимальный порядок комбинаций</span><span class="value"><input name="order" inputmode="numeric" required><span>p</span></span></label>
+</fieldset>
+<div class="actions"><button type="submit" id="calculate" class="btn">Рассчитать ССЧ</button></div>
+</form></aside>
+<section class="report" aria-labelledby="report-heading">
+<div class="report-top"><div class="report-name"><h2 id="report-heading">Синтезатор сетки частот</h2></div>
+<button type="button" id="export" class="btn secondary" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Скачать Word</span></button></div>
+<p id="feedback" role="status" aria-live="polite"></p>
+<div id="empty" class="empty">Выбери вариант из списка или введи параметры и нажми «Рассчитать ССЧ».</div>
+<div id="result" hidden>
+<dl class="metrics">
+<div class="metric"><dt>Каналов</dt><dd id="count"></dd></div>
+<div class="metric"><dt>Последний канал</dt><dd id="last"></dd></div>
+<div class="metric"><dt>Максимум 5-й ветви</dt><dd id="fifth"></dd></div>
+</dl>
+<article class="paper" aria-label="Ход расчёта" id="paper"></article>
+</div>
+</section>
+</main>
+</div>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const form = byId("parameters");
+const fields = Array.from(form.querySelectorAll(".fields input"));
+const submitButton = byId("calculate");
+const exportButton = byId("export");
+const variantSelect = byId("variant");
+const numberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 6 });
+
+let variants = [];
+let preset = null;
+let activeRequest = null;
+let downloadRequest = null;
+let currentInputs = null;
+let edition = 0;
+let calculationRun = 0;
+
+function notify(message, error = false) {
+  const item = byId("feedback");
+  item.textContent = message;
+  item.classList.toggle("error", error);
+  item.setAttribute("role", error ? "alert" : "status");
+}
+
+function clearResult(message) {
+  currentInputs = null;
+  byId("result").hidden = true;
+  byId("empty").hidden = false;
+  byId("empty").textContent = message;
+  byId("paper").replaceChildren();
+  exportButton.disabled = true;
+}
+
+function invalidate() {
+  edition += 1;
+  if (activeRequest) activeRequest.abort();
+  if (downloadRequest) downloadRequest.abort();
+  activeRequest = null;
+  downloadRequest = null;
+  clearResult("Параметры изменены. Нажми «Рассчитать ССЧ», чтобы обновить формулы.");
+  notify("");
+  submitButton.disabled = false;
+  submitButton.textContent = "Рассчитать ССЧ";
+  exportButton.querySelector("span").textContent = "Скачать Word";
+  byId("result").removeAttribute("aria-busy");
+}
+
+function readInputs() {
+  const values = {};
+  for (const field of fields) {
+    field.setCustomValidity("");
+    const raw = field.value.trim().replace(",", ".");
+    const value = Number(raw);
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(value) || value <= 0) {
+      field.setCustomValidity("Введи положительное число.");
+    } else if (field.name === "order" && !Number.isInteger(value)) {
+      field.setCustomValidity("Порядок комбинаций должен быть целым числом.");
+    }
+    values[field.name] = value;
+  }
+  if (values.upper_mhz <= values.lower_mhz) {
+    form.elements.upper_mhz.setCustomValidity("Верхняя граница должна быть выше нижней частоты.");
+  }
+  return form.reportValidity() ? values : null;
+}
+
+function metric(id, value, unit) {
+  const target = byId(id);
+  target.textContent = numberFormat.format(value);
+  if (unit) {
+    const suffix = document.createElement("span");
+    suffix.textContent = unit;
+    target.append(suffix);
+  }
+}
+
+function renderEquation(block) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "equation";
+  const xml = new DOMParser().parseFromString(block.mathml || "", "application/xml");
+  const root = xml.documentElement;
+  if (xml.getElementsByTagName("parsererror").length || root.localName !== "math" ||
+      root.namespaceURI !== "http://www.w3.org/1998/Math/MathML") {
+    wrapper.classList.add("equation-fallback");
+    wrapper.textContent = block.text;
+    return wrapper;
+  }
+  const math = document.importNode(root, true);
+  math.setAttribute("display", "block");
+  if (block.text) math.setAttribute("aria-label", block.text);
+  wrapper.append(math);
+  return wrapper;
+}
+
+function renderFigure(block, inputs) {
+  const figure = document.createElement("figure");
+  figure.className = "diagram";
+  const caption = document.createElement("figcaption");
+  caption.textContent = block.text;
+  const image = new Image();
+  image.alt = block.text;
+  image.decoding = "async";
+  const query = new URLSearchParams(inputs);
+  image.src = "/api/figure/" + encodeURIComponent(block.key) + "?" + query.toString();
+  image.addEventListener("error", () => {
+    const fallback = document.createElement("p");
+    fallback.className = "figure-error";
+    fallback.textContent = "Не удалось загрузить схему. Повтори расчёт.";
+    image.replaceWith(fallback);
+  }, { once:true });
+  figure.append(image, caption);
+  return figure;
+}
+
+function renderReport(data, inputs) {
+  if (!Array.isArray(data.blocks) || !data.result || !Array.isArray(data.result.bases_khz) ||
+      data.result.bases_khz.length < 5) throw new Error("Сервер вернул неполный результат.");
+  const result = data.result;
+  metric("count", result.channel_count);
+  metric("last", result.last_khz / 1000, "МГц");
+  metric("fifth", result.bases_khz[4] / 1000, "МГц");
+  const content = document.createDocumentFragment();
+  data.blocks.forEach((block, index) => {
+    if (block.type === "formula") {
+      content.append(renderEquation(block));
+    } else if (block.type === "figure") {
+      content.append(renderFigure(block, inputs));
+    } else if (block.type === "paragraph" || block.type === "heading") {
+      if (index === 0 && block.type === "heading" &&
+          /синтезатор сетки частот/i.test(block.text)) return;
+      const tag = block.type === "paragraph" ? "p" : (block.level === 1 ? "h3" : "h4");
+      const el = document.createElement(tag);
+      el.textContent = block.text;
+      content.append(el);
+    }
+  });
+  byId("paper").replaceChildren(content);
+  byId("result").hidden = false;
+  byId("empty").hidden = true;
+  exportButton.disabled = false;
+}
+
+async function serverError(response) {
+  try {
+    const data = await response.json();
+    return new Error(data.error || data.detail || data.message || "Не удалось обработать запрос.");
+  } catch {
+    return new Error("Сбой локального сервера (HTTP " + response.status + ").");
+  }
+}
+
+const launcher = /windows/i.test(navigator.userAgent)
+  ? "Открыть калькулятор.cmd"
+  : "Открыть калькулятор.command";
+
+function friendlyError(error) {
+  return error instanceof TypeError
+    ? `Локальный калькулятор недоступен. Открой «${launcher}» и повтори расчёт.`
+    : error.message;
+}
+
+function post(url, inputs, signal) {
+  return fetch(url, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(inputs),
+    signal
+  });
+}
+
+async function calculate() {
+  invalidate();
+  const inputs = readInputs();
+  if (!inputs) {
+    clearResult("Проверь исходные данные.");
+    return;
+  }
+  const job = ++calculationRun;
+  const version = edition;
+  const controller = new AbortController();
+  activeRequest = controller;
+  submitButton.disabled = true;
+  submitButton.textContent = "Идёт расчёт…";
+  byId("result").setAttribute("aria-busy", "true");
+  clearResult("Выполняется расчёт…");
+  try {
+    const response = await post("/api/calculate", inputs, controller.signal);
+    if (!response.ok) throw await serverError(response);
+    const data = await response.json();
+    if (version !== edition) return;
+    renderReport(data, inputs);
+    currentInputs = { ...inputs };
+    notify("");
+  } catch (error) {
+    if (controller.signal.aborted || version !== edition) return;
+    clearResult("Расчёт пока не выполнен.");
+    notify(friendlyError(error), true);
+  } finally {
+    if (job === calculationRun && version === edition) {
+      activeRequest = null;
+      submitButton.textContent = "Рассчитать ССЧ";
+      submitButton.disabled = false;
+      byId("result").removeAttribute("aria-busy");
+    }
+  }
+}
+
+function downloadName(response) {
+  const header = response.headers.get("Content-Disposition") || "";
+  const encoded = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(header);
+  const quoted = /filename\s*=\s*"([^"]+)"/i.exec(header);
+  let name = quoted ? quoted[1] : "";
+  if (encoded) {
+    try { name = decodeURIComponent(encoded[1]); } catch { /* keep fallback name */ }
+  }
+  return (name || "Раздел 3 — ССЧ.docx").split(/[\/\\]/).pop();
+}
+
+async function exportReport() {
+  if (!currentInputs || downloadRequest) return;
+  const inputs = { ...currentInputs };
+  const version = edition;
+  const controller = new AbortController();
+  downloadRequest = controller;
+  exportButton.disabled = true;
+  exportButton.querySelector("span").textContent = "Готовим Word…";
+  notify("");
+  try {
+    const response = await post("/api/docx", inputs, controller.signal);
+    if (!response.ok) throw await serverError(response);
+    const blob = await response.blob();
+    if (version !== edition || controller.signal.aborted) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = downloadName(response);
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    notify("Раздел ССЧ подготовлен к скачиванию.");
+  } catch (error) {
+    if (!controller.signal.aborted && version === edition) notify(friendlyError(error), true);
+  } finally {
+    if (version === edition) {
+      downloadRequest = null;
+      exportButton.disabled = !currentInputs;
+      exportButton.querySelector("span").textContent = "Скачать Word";
+    }
+  }
+}
+
+function recordTitle(row) {
+  return row.name + " · " + row.group + " · вариант " + row.variant;
+}
+
+function searchable(value) {
+  return String(value).toLocaleLowerCase("ru").replace(/ё/g,"е").trim();
+}
+
+function refreshOptions() {
+  const query = searchable(byId("search").value);
+  const filtered = variants.filter(row => {
+    const line = searchable(recordTitle(row));
+    return query.split(/\s+/).every(term => line.includes(term));
+  });
+  variantSelect.replaceChildren(new Option("Выбери вариант", ""));
+  for (const row of filtered) {
+    variantSelect.add(new Option(recordTitle(row), String(variants.indexOf(row))));
+  }
+  if (preset && filtered.includes(preset)) variantSelect.value = String(variants.indexOf(preset));
+  byId("variant-note").textContent = filtered.length ? "" : "Подходящих вариантов нет.";
+}
+
+function setPreset(row) {
+  preset = row;
+  for (const field of fields) {
+    const value = row.params[field.name];
+    field.value = String(value).replace(".",",");
+    field.setCustomValidity("");
+  }
+  byId("variant-title").textContent = recordTitle(row);
+  byId("picker").open = false;
+  byId("search").value = "";
+  refreshOptions();
+  calculate();
+}
+
+async function loadVariants() {
+  try {
+    const response = await fetch("/api/variants");
+    if (!response.ok) throw await serverError(response);
+    const data = await response.json();
+    variants = data.variants.filter(item => Number(item.type) === 1 && item.params);
+    refreshOptions();
+  } catch {
+    byId("variant-note").textContent = "Ведомость недоступна. Введи параметры вручную.";
+  }
+}
+
+fields.forEach(field => field.addEventListener("input", () => {
+  fields.forEach(input => input.setCustomValidity(""));
+  preset = null;
+  variantSelect.value = "";
+  byId("variant-title").textContent = "Свой набор параметров";
+  invalidate();
+}));
+byId("search").addEventListener("input", refreshOptions);
+byId("search").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    if (variantSelect.options.length === 2) setPreset(variants[Number(variantSelect.options[1].value)]);
+    else variantSelect.focus();
+  }
+});
+variantSelect.addEventListener("change", () => {
+  if (variantSelect.value !== "") setPreset(variants[Number(variantSelect.value)]);
+});
+form.addEventListener("submit", event => { event.preventDefault(); calculate(); });
+exportButton.addEventListener("click", exportReport);
+byId("current-section").addEventListener("click", () => byId("report-heading").scrollIntoView({block:"start"}));
+
+if (location.protocol === "file:") {
+  clearResult("Для расчёта и экспорта в Word нужен локальный сервер.");
+  notify(`В той же папке открой «${launcher}». Калькулятор запустится в браузере.`, true);
+  submitButton.disabled = true;
+  form.querySelector("fieldset").disabled = true;
+} else {
+  loadVariants();
+}
+</script>
+</body>
+</html>
