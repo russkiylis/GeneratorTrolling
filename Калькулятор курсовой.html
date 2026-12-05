@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>ССЧ · Калькулятор курсовой</title>
+<title>ССЧ · GeneratorTrolling</title>
+<link rel="icon" type="image/png" href="assets/generator-trolling-icon.png">
 <style>
 :root {
   --ink:#152a38; --muted:#506370; --blue:#155ca1; --deep:#124e87; --wash:#edf4f9;
@@ -25,7 +26,9 @@ header { background:#182f40; color:#fff }
 .identity { min-height:68px; display:flex; align-items:center; gap:13px }
 .identity svg { width:36px; height:36px; color:#8bc7ee; flex:none }
 .identity strong { font-size:17px; font-weight:650; letter-spacing:-.025em }
-.identity span { padding-left:15px; border-left:1px solid #56707f; color:#c6d6df; font-size:14px }
+.identity > span { padding-left:15px; border-left:1px solid #56707f; color:#c6d6df; font-size:14px }
+.project-mark { margin-left:auto; display:flex; align-items:center; gap:7px; color:#c6d6df; font-size:12px; letter-spacing:.015em }
+.project-mark img { display:block; width:26px; height:26px; border-radius:4px }
 .title { padding:32px 0 21px }
 h1 { font:500 clamp(38px,4.2vw,62px)/1.08 var(--serif); letter-spacing:-.052em }
 .tabs { display:flex; gap:4px; border-bottom:1px solid #becbd1; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin }
@@ -104,7 +107,8 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 }
 @media(max-width:650px) {
   .identity { min-height:53px }
-  .identity span { display:none }
+  .identity > span, .project-mark span { display:none }
+  .project-mark img { width:24px; height:24px }
   .identity svg { width:29px; height:29px }
   .title { padding:23px 0 12px }
   main { display:block; padding:17px 0 40px }
@@ -128,7 +132,9 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <body>
 <header><div class="wrap identity">
 <svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M1 19h6c3.4 0 3.4-10 6.5-10 4 0 4.3 18 8 18 3.5 0 3.6-10 7.2-10H35" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M1 25h6m22-14h6" stroke="currentColor" stroke-width="1" opacity=".6"/></svg>
-<strong>Формирование сигнала</strong><span>Курсовая работа</span></div></header>
+<strong>Формирование сигнала</strong><span>Курсовая работа</span>
+<div class="project-mark"><img src="assets/generator-trolling-icon.png" width="26" height="26" alt="GeneratorTrolling"><span aria-hidden="true">GeneratorTrolling</span></div>
+</div></header>
 <div class="wrap">
 <div class="title"><h1>Калькулятор курсовой</h1></div>
 <nav class="tabs" aria-label="Разделы курсовой работы">

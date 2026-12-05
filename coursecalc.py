@@ -73,6 +73,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.command=='GET':
             if url.path=='/':
                 self.reply(PAGE.read_bytes(),'text/html; charset=utf-8')
+            elif url.path=='/assets/generator-trolling-icon.png':
+                self.reply((HERE/'assets'/'generator-trolling-icon.png').read_bytes(),'image/png')
             elif url.path=='/api/variants':
                 self.reply(json_data({'variants':variants()}),'application/json')
             elif url.path.startswith('/api/figure/'):

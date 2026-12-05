@@ -1,14 +1,16 @@
-# Калькулятор генераторов StasikDestroyer
+# Калькулятор генераторов StasikDestroyer · GeneratorTrolling
+
+<img src="assets/generator-trolling.png" width="168" height="168" alt="Красно-чёрный тролль с синусоидой и ручкой настройки частоты">
 
 Калькулятор рассчитывает синтезатор сетки частот (ССЧ) и сохраняет расчёт с формулами и схемами в Word.
 
 ## Как скачать через Git
 
-Скопируй HTTPS-адрес для клонирования со страницы репозитория. Открой Терминал на Mac или PowerShell на Windows в папке, куда хочешь скачать калькулятор. В первой команде замени `АДРЕС_РЕПОЗИТОРИЯ` на скопированный адрес.
+Открой Терминал на Mac или PowerShell на Windows в папке, куда хочешь скачать калькулятор, и выполни
 
 ```sh
-git clone "АДРЕС_РЕПОЗИТОРИЯ" StasikDestroyer
-cd StasikDestroyer
+git clone https://github.com/russkiylis/GeneratorTrolling.git
+cd GeneratorTrolling
 ```
 
 Git скачает калькулятор вместе с папкой `dependencies`. После клонирования установка компонентов, расчёт и выгрузка в Word работают без интернета.
