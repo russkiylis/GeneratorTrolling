@@ -51,7 +51,7 @@ def synthesizer(model):
     xs=[65,223,402,581,760]
     names=['f₁','f₂','f₃','f₄','f₅']
     for i,x in enumerate(xs):
-        d.converter(x-42,162,'n'+'₁₂₃₄₅'[i]+'f',84,58)
+        d.converter(x-42,162,'k'+'₁₂₃₄₅'[i]+'f',84,58)
         d.line(f'{x},260 {x},220',True)
         d.label(x,286,frequency(model['result']['references_khz'][i]),21)
         if i==0:

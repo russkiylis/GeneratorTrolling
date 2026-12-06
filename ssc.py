@@ -272,11 +272,11 @@ def _report(values, r):
               "его ветви. Первые три смесителя последовательно складывают частоты "
               "первых четырёх ветвей. В последнем смесителе выделяется разность "
               "между полученной суммой и частотой пятой ветви.")
-    paragraph("Обозначим через aᵢ цифру настройки, а через nᵢ — коэффициент "
+    paragraph("Обозначим через aᵢ цифру настройки, а через kᵢ — коэффициент "
               "умножения в i-й ветви. За единицу младшего разряда принимается")
     formula(fstep, "=", 1, khz)
     formula(fi, "=", fi0, "+", ai, "·", branch_ref, ",", _text("   i = 1, …, 4"))
-    formula(_sub("n", "i"), "=", _ratio(fi0, branch_ref), "+", ai)
+    formula(_sub("k", "i"), "=", _ratio(fi0, branch_ref), "+", ai)
     paragraph("Частота пятой ветви уменьшается при увеличении старшей цифры, поскольку "
               "из суммы первых четырёх частот вычитается пятая.")
     formula(_freq(5), "=", f5, "−", _sub("a", 5), "·", fifth_ref)
@@ -362,21 +362,26 @@ def _report(values, r):
             groups.append(([idx], digits))
     for indices, digits in groups:
         formula(_join([_sub("a", i) for i in indices], ","), "∈", _digit_set(digits))
-    paragraph("Коэффициенты умножителей получаются делением принятых частот на опоры "
-              "соответствующих ветвей.")
+    paragraph("Разделим начальную частоту каждой ветви на её опорную частоту. "
+              "Для первых четырёх ветвей к полученному числу прибавим цифру настройки, "
+              "для пятой — вычтем её.")
     for i in range(0, 4, 2):
         pair = []
         for j in (i, i + 1):
             if pair:
                 pair.extend([",", _text("   ")])
-            pair.extend([_sub("n", j + 1), "=", _ratio(bases[j], REFERENCES[j]), "+",
+            pair.extend([_sub("k", j + 1), "=", _ratio(bases[j], REFERENCES[j]), "+",
                         _sub("a", j + 1), "=", factors[j], "+", _sub("a", j + 1)])
         formula(*pair)
-    n5min, n5max = factors[4] - r["a5max"], factors[4] - r["a5min"]
-    formula(_sub("n", 5), "=", _ratio(bases[4], REFERENCES[4]), "−", _sub("a", 5),
-            "=", factors[4], "−", _sub("a", 5), ",", _text(" "),
-            _sub("n", _row(5, ",", _text("min"))), "=", n5min, ",", _text(" "),
-            _sub("n", _row(5, ",", _text("max"))), "=", n5max)
+    formula(_sub("k", 5), "=", _ratio(bases[4], REFERENCES[4]), "−", _sub("a", 5),
+            "=", factors[4], "−", _sub("a", 5))
+
+    paragraph("Для заданной сетки получаем следующие границы коэффициентов умножения.")
+    bounds = [(i + 1, "min", factors[i] + min(digit_lists[i])) for i in range(4)]
+    bounds.extend([(5, "max", factors[4] - r["a5min"]),
+                   (5, "min", factors[4] - r["a5max"])])
+    formula(_join([_row(_sub("k", _row(i, ",", _text(limit))), "=", value)
+                   for i, limit, value in bounds], _row(",", _text(" "))))
 
     figure("references", "Функциональная схема датчика опорных частот")
     return blocks
