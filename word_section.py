@@ -1,4 +1,4 @@
-"""Editable Word chapter built from the same SSC blocks as the calculator."""
+"""Editable Word chapters built from the same formula and figure blocks as the calculator."""
 from __future__ import annotations
 
 import os
@@ -100,14 +100,19 @@ def _equation(builder, mathml, converter, directory, index):
     paragraph._p.append(display)
 
 
-def append_section(builder, model, *, chapter_number=3):
+def append_section(builder, model, *, chapter_number=None):
     """Append one calculated chapter, keeping the parent's global figure counter."""
     from figures import render_figure
 
     blocks = model["blocks"]
+    section = model.get("section", "ssc")  # Older saved SSC models predate this field.
+    if section not in ("ssc", "bkf"):
+        raise ValueError(f"Неизвестный раздел: {section}")
+    if chapter_number is None:
+        chapter_number = 4 if section == "bkf" else 3
     converter = _math_converter()
     section_index = 0
-    with tempfile.TemporaryDirectory(prefix="ssc-assets-", dir=builder.asset_root) as temp:
+    with tempfile.TemporaryDirectory(prefix="chapter-assets-", dir=builder.asset_root) as temp:
         directory = Path(temp)
         for index, block in enumerate(blocks):
             kind = block["type"]
@@ -128,14 +133,22 @@ def append_section(builder, model, *, chapter_number=3):
                 p.runs[0].font.all_caps = False
             elif kind == "paragraph":
                 text = re.sub(r"(?<=\d) (?=(?:кГц|МГц|Гц)\b)", "\u00a0", block["text"])
-                p = builder.text(text, keep_next=following in ("formula", "figure"))
+                p = builder.text(text, keep_next=following in ("formula", "figure", "table"))
                 p.paragraph_format.first_line_indent = Mm(10)
             elif kind == "formula":
                 _equation(builder, block["mathml"], converter, directory, index)
+            elif kind == "table":
+                rows = block["rows"]
+                table = builder.table(block["columns"], rows, block["text"])
+                if len(rows) <= 12:
+                    for row in table.rows[:-1]:
+                        for cell in row.cells:
+                            for paragraph in cell.paragraphs:
+                                paragraph.paragraph_format.keep_with_next = True
             elif kind == "figure":
                 key = block["key"]
-                if key not in ("synth", "references"):
-                    raise ValueError(f"Неизвестная схема ССЧ: {key}")
+                if key not in ("synth", "references", "bkf_filter", "bkf_response", "bkf_nominals"):
+                    raise ValueError(f"Неизвестный рисунок: {key}")
                 path = directory / f"{key}.png"
                 render_figure(key, model, path)
                 builder.figure(path.relative_to(builder.asset_root), block["text"], width_mm=153)
@@ -145,20 +158,43 @@ def append_section(builder, model, *, chapter_number=3):
                         run.text = " — " + run.text[3:]
                 caption.paragraph_format.line_spacing = 1.15
             else:
-                raise ValueError(f"Неизвестный тип блока в разделе ССЧ: {kind}")
+                raise ValueError(f"Неизвестный тип блока в разделе: {kind}")
+
+
+def _write_chapters(models, destination, title):
+    destination = Path(destination).expanduser()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".chapter-word-", dir=destination.parent) as temp:
+        root = Path(temp).resolve()
+        builder = _builder_class()(profile="rtc", asset_root=root)
+        builder.document.core_properties.title = title
+        builder.document.core_properties.author = ""
+        builder.document.core_properties.comments = ""
+        for model in models:
+            append_section(builder, model)
+        target = root / "section.docx"
+        builder.save(target)
+        os.replace(target, destination)
 
 
 def export_docx(model: dict, destination: Path) -> None:
     """Write a ready-to-insert chapter with no cover, even in a standalone file."""
-    destination = Path(destination).expanduser()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".ssc-word-", dir=destination.parent) as temp:
-        root = Path(temp).resolve()
-        builder = _builder_class()(profile="rtc", asset_root=root)
-        builder.document.core_properties.title = "Синтезатор сетки частот"
-        builder.document.core_properties.author = ""
-        builder.document.core_properties.comments = ""
-        append_section(builder, model)
-        target = root / "section.docx"
-        builder.save(target)
-        os.replace(target, destination)
+    _write_chapters([model], destination, model["blocks"][0]["text"])
+
+
+def export_coursework_docx(models: dict, destination: Path) -> None:
+    """Assemble saved chapter models without recalculating their report blocks."""
+    if not isinstance(models, dict) or set(models) != {"ssc", "bkf"}:
+        raise ValueError("Для общей курсовой нужны два раздела: ССЧ и БКФ.")
+    chapters = []
+    for section, name in (("ssc", "ССЧ"), ("bkf", "БКФ")):
+        model = models[section]
+        if not isinstance(model, dict) or model.get("section", "ssc") != section:
+            raise ValueError(f"{name}: передана модель другого раздела или неверный формат данных.")
+        blocks = model.get("blocks")
+        if (not isinstance(model.get("inputs"), dict) or not isinstance(model.get("result"), dict)
+                or not isinstance(blocks, list) or not blocks or not isinstance(blocks[0], dict)
+                or blocks[0].get("type") != "heading" or not blocks[0].get("text")):
+            raise ValueError(f"{name}: нужен сохранённый JSON расчёта с блоками главы.")
+        chapters.append(model)
+    _write_chapters(chapters, destination, "Курсовая работа — ССЧ и БКФ")

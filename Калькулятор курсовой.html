@@ -53,6 +53,7 @@ select { font-size:13px; min-height:38px }
 #search { width:100%; font-size:14px }
 #variant-note { font-size:12px; color:var(--muted) }
 .fields { display:grid; gap:13px; margin:0; border:0 }
+.fields legend { padding:14px 0 0; color:var(--deep); font-size:13px; font-weight:600 }
 .field { display:block; min-width:0 }
 .label { display:block; font-size:13px; font-weight:600; margin-bottom:4px }
 .value { display:flex; align-items:baseline; min-width:0; border:1px solid #bcc9cf; border-radius:5px; transition:border-color .15s }
@@ -70,6 +71,7 @@ select { font-size:13px; min-height:38px }
 .btn svg { width:17px; height:17px; flex:none }
 .report { min-width:0 }
 .report-top { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:2px 0 17px }
+.export-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
 .report-name h2 { font:550 clamp(27px,2.7vw,39px)/1.15 var(--serif); letter-spacing:-.034em }
 #feedback { font-size:14px; color:var(--muted); margin-bottom:12px }
 #feedback:empty { display:none }
@@ -90,6 +92,11 @@ select { font-size:13px; min-height:38px }
 .equation { overflow-x:auto; max-width:100%; text-align:center; padding:9px 3px; margin:2px 0; scrollbar-width:thin; color:#152d42 }
 .equation math { display:inline math; math-style:normal; font-family:"STIX Two Math","Cambria Math",math; font-size:clamp(18px,1.4vw,22px); line-height:1.2 }
 .equation-fallback { font:18px/1.6 var(--serif) }
+.table-wrap { overflow-x:auto; margin:18px 0 }
+.paper table { width:100%; border-collapse:collapse; font:16px/1.45 var(--serif); font-variant-numeric:tabular-nums }
+.paper caption { text-align:left; padding-bottom:7px; font:600 14px var(--sans); color:var(--deep) }
+.paper th,.paper td { padding:7px 9px; border:1px solid var(--line); text-align:center }
+.paper th { background:var(--wash); font-weight:600 }
 .diagram { margin:20px 0; text-align:center }
 .diagram img { width:100%; max-width:760px; height:auto; display:block; margin:0 auto }
 .diagram figcaption { margin-top:8px; color:var(--muted); font-size:13px }
@@ -140,8 +147,8 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <nav class="tabs" aria-label="Разделы курсовой работы">
 <button class="tab" type="button" disabled title="Расчёт АГ появится позже">АГ <small>Автогенератор</small></button>
 <button class="tab" type="button" disabled title="Расчёт ГВВ появится позже">ГВВ <small>Усилитель мощности</small></button>
-<button class="tab" type="button" aria-current="page" id="current-section">ССЧ <small>Синтезатор частот</small></button>
-<button class="tab" type="button" disabled title="Расчёт БКФ появится позже">БКФ <small>Блок фильтров</small></button>
+<button class="tab" type="button" aria-current="page" id="current-section" data-section="ssc">ССЧ <small>Синтезатор частот</small></button>
+<button class="tab" type="button" data-section="bkf">БКФ <small>Блок фильтров</small></button>
 </nav>
 <noscript>Включи JavaScript в браузере, чтобы рассчитать раздел.</noscript>
 <main>
@@ -153,18 +160,29 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <select id="variant" aria-label="Задание из ведомости"><option value="">Выбери вариант</option></select>
 <div id="variant-note" aria-live="polite"></div></div>
 </details></div>
-<fieldset class="fields" aria-label="Параметры синтезатора">
+<fieldset id="fields-ssc" class="fields" aria-label="Параметры синтезатора">
 <label class="field"><span class="label">Нижняя частота</span><span class="value"><input name="lower_mhz" inputmode="decimal" required><span>МГц</span></span></label>
 <label class="field"><span class="label">Верхняя граница</span><span class="value"><input name="upper_mhz" inputmode="decimal" required><span>МГц</span></span><span class="help">Верхняя граница исключена из сетки.</span></label>
 <label class="field"><span class="label">Шаг сетки</span><span class="value"><input name="step_khz" inputmode="decimal" required><span>кГц</span></span></label>
 <label class="field"><span class="label">Частота кварца</span><span class="value"><input name="quartz_khz" inputmode="decimal" required><span>кГц</span></span></label>
 <label class="field"><span class="label">Максимальный порядок комбинаций</span><span class="value"><input name="order" inputmode="numeric" required><span>p</span></span></label>
 </fieldset>
+<fieldset id="fields-bkf" class="fields" aria-label="Параметры фильтра" disabled hidden>
+<legend>ФНЧ Чебышёва третьего порядка</legend>
+<label class="field"><span class="label">Нижняя частота диапазона</span><span class="value"><input name="lower_mhz" inputmode="decimal" required><span>МГц</span></span></label>
+<label class="field"><span class="label">Верхняя частота диапазона</span><span class="value"><input name="upper_mhz" inputmode="decimal" required><span>МГц</span></span></label>
+<label class="field"><span class="label">Коэффициент перекрытия</span><span class="value"><input name="overlap" inputmode="decimal" required></span></label>
+<label class="field"><span class="label">Номер фильтра</span><span class="value"><input name="branch" inputmode="numeric" required></span></label>
+<label class="field"><span class="label">Сопротивление нагрузки</span><span class="value"><input name="load_ohm" value="50" inputmode="decimal" required><span>Ом</span></span></label>
+<label class="field"><span class="label">Мощность в согласованной нагрузке</span><span class="value"><input name="power_w" inputmode="decimal" aria-describedby="power-help"><span>Вт</span></span><span class="help" id="power-help">Введи выходную мощность первой гармоники для двух плеч ГВВ вместе. При пустом поле в формуле останется Pн.</span></label>
+</fieldset>
 <div class="actions"><button type="submit" id="calculate" class="btn">Рассчитать ССЧ</button></div>
 </form></aside>
 <section class="report" aria-labelledby="report-heading">
 <div class="report-top"><div class="report-name"><h2 id="report-heading">Синтезатор сетки частот</h2></div>
-<button type="button" id="export" class="btn secondary" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Скачать Word</span></button></div>
+<div class="export-actions"><button type="button" id="export" class="btn secondary" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Скачать Word</span></button>
+<button type="button" id="export-course" class="btn secondary" aria-describedby="course-note" disabled><span>Скачать ССЧ и БКФ</span></button></div></div>
+<p id="course-note" class="help" hidden></p>
 <p id="feedback" role="status" aria-live="polite"></p>
 <div id="empty" class="empty">Выбери вариант из списка или введи параметры и нажми «Рассчитать ССЧ».</div>
 <div id="result" hidden>
@@ -182,17 +200,31 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 "use strict";
 const byId = id => document.getElementById(id);
 const form = byId("parameters");
-const fields = Array.from(form.querySelectorAll(".fields input"));
+const sections = {
+  ssc: { name:"ССЧ", title:"Синтезатор сетки частот", chapter:3, api:"/api", labels:["Каналов","Последний канал","Максимум 5-й ветви"] },
+  bkf: { name:"БКФ", title:"Блок коммутируемых фильтров", chapter:4, api:"/api/bkf", labels:["Фильтров","Срез выбранного ФНЧ","Затухание второй гармоники"] }
+};
+let section = "ssc";
+const drafts = {ssc:{}, bkf:{}};
+const powerByVariant = new Map();
+const fileMode = location.protocol === "file:";
+const powerHint = byId("power-help").textContent;
+const fieldsOf = key => Array.from(byId("fields-" + key).querySelectorAll("input"));
+const calculateLabel = () => "Рассчитать " + sections[section].name;
+const defaultHint = () => "Выбери вариант из списка или введи параметры и нажми «" + calculateLabel() + "».";
+const parametersOf = (row, key) => key === "bkf" ? row.bkf : (Number(row.type) === 1 ? row.params : null);
 const submitButton = byId("calculate");
 const exportButton = byId("export");
+const courseButton = byId("export-course");
 const variantSelect = byId("variant");
 const numberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 6 });
 
 let variants = [];
-let preset = null;
+let selectedVariant = null;
+let variantsUnavailable = false;
 let activeRequest = null;
 let downloadRequest = null;
-let currentInputs = null;
+
 let edition = 0;
 let calculationRun = 0;
 
@@ -204,7 +236,6 @@ function notify(message, error = false) {
 }
 
 function clearResult(message) {
-  currentInputs = null;
   byId("result").hidden = true;
   byId("empty").hidden = false;
   byId("empty").textContent = message;
@@ -212,37 +243,77 @@ function clearResult(message) {
   exportButton.disabled = true;
 }
 
-function invalidate() {
+function sectionAvailable(key) {
+  return !selectedVariant || Boolean(parametersOf(selectedVariant, key));
+}
+
+function updateExportButtons() {
+  const missing = Object.keys(sections).filter(key => !sectionAvailable(key));
+  const note = byId("course-note");
+  note.hidden = !missing.length;
+  note.textContent = missing.length
+    ? "Общий Word недоступен: для этого варианта пока нет расчёта " + missing.map(key => sections[key].name).join(" и ") + "."
+    : "";
+  courseButton.disabled = fileMode || missing.length > 0 || !!downloadRequest;
+  exportButton.disabled = fileMode || !drafts[section].result || !!downloadRequest;
+}
+
+function cancelRequests() {
   edition += 1;
   if (activeRequest) activeRequest.abort();
   if (downloadRequest) downloadRequest.abort();
   activeRequest = null;
   downloadRequest = null;
-  clearResult("Параметры изменены. Нажми «Рассчитать ССЧ», чтобы обновить формулы.");
-  notify("");
-  submitButton.disabled = false;
-  submitButton.textContent = "Рассчитать ССЧ";
+  submitButton.disabled = fileMode || !sectionAvailable(section);
+  submitButton.textContent = calculateLabel();
   exportButton.querySelector("span").textContent = "Скачать Word";
+  courseButton.querySelector("span").textContent = "Скачать ССЧ и БКФ";
+  updateExportButtons();
   byId("result").removeAttribute("aria-busy");
 }
 
-function readInputs() {
+function invalidate() {
+  cancelRequests();
+  delete drafts[section].result;
+  clearResult("Параметры изменены. Нажми «" + calculateLabel() + "», чтобы обновить формулы.");
+  notify("");
+}
+
+function readInputs(key = section) {
+  const fields = fieldsOf(key);
   const values = {};
   for (const field of fields) {
     field.setCustomValidity("");
     const raw = field.value.trim().replace(",", ".");
+    if (field.name === "power_w" && !raw) {
+      values.power_w = null;
+      continue;
+    }
     const value = Number(raw);
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(value) || value <= 0) {
       field.setCustomValidity("Введи положительное число.");
     } else if (field.name === "order" && !Number.isInteger(value)) {
       field.setCustomValidity("Порядок комбинаций должен быть целым числом.");
+    } else if (field.name === "branch" && !Number.isInteger(value)) {
+      field.setCustomValidity("Номер фильтра должен быть целым числом.");
+    } else if (field.name === "overlap" && (value <= 1 || value > 2)) {
+      field.setCustomValidity("Коэффициент перекрытия должен быть больше 1 и не выше 2.");
     }
     values[field.name] = value;
   }
   if (values.upper_mhz <= values.lower_mhz) {
-    form.elements.upper_mhz.setCustomValidity("Верхняя граница должна быть выше нижней частоты.");
+    fields.find(field => field.name === "upper_mhz").setCustomValidity("Верхняя граница должна быть выше нижней частоты.");
   }
-  return form.reportValidity() ? values : null;
+  const invalid = fields.find(field => field.validity.customError);
+  if (invalid) {
+    if (key !== section) selectSection(key, false);
+    notify("Проверь поле «" + invalid.closest("label").querySelector(".label").textContent +
+           "» в разделе " + sections[key].name + ".", true);
+    invalid.focus();
+    invalid.reportValidity();
+    return null;
+  }
+  return values;
 }
 
 function metric(id, value, unit) {
@@ -281,8 +352,8 @@ function renderFigure(block, inputs) {
   const image = new Image();
   image.alt = block.text;
   image.decoding = "async";
-  const query = new URLSearchParams(inputs);
-  image.src = "/api/figure/" + encodeURIComponent(block.key) + "?" + query.toString();
+  const query = new URLSearchParams(Object.entries(inputs).filter(([, value]) => value != null));
+  image.src = sections[section].api + "/figure/" + encodeURIComponent(block.key) + "?" + query.toString();
   image.addEventListener("error", () => {
     const fallback = document.createElement("p");
     fallback.className = "figure-error";
@@ -293,22 +364,50 @@ function renderFigure(block, inputs) {
   return figure;
 }
 
+function renderTable(block, number) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "table-wrap";
+  const table = document.createElement("table");
+  if (block.text) table.createCaption().textContent = `Таблица ${number} — ${block.text}`;
+  const head = table.createTHead().insertRow();
+  for (const label of block.columns) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const values of block.rows) {
+    const row = body.insertRow();
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  wrapper.append(table);
+  return wrapper;
+}
+
 function renderReport(data, inputs) {
-  if (!Array.isArray(data.blocks) || !data.result || !Array.isArray(data.result.bases_khz) ||
-      data.result.bases_khz.length < 5) throw new Error("Сервер вернул неполный результат.");
+  if (!Array.isArray(data.blocks) || !data.result) throw new Error("Сервер вернул неполный результат.");
   const result = data.result;
-  metric("count", result.channel_count);
-  metric("last", result.last_khz / 1000, "МГц");
-  metric("fifth", result.bases_khz[4] / 1000, "МГц");
+  if (section === "ssc") {
+    metric("count", result.channel_count);
+    metric("last", result.last_khz / 1000, "МГц");
+    metric("fifth", result.bases_khz[4] / 1000, "МГц");
+  } else {
+    metric("count", result.count);
+    metric("last", Number(result.cutoff_mhz.toFixed(3)), "МГц");
+    metric("fifth", Number(result.attenuation_db.toFixed(2)), "дБ");
+  }
   const content = document.createDocumentFragment();
+  let tableNumber = 0;
   data.blocks.forEach((block, index) => {
     if (block.type === "formula") {
       content.append(renderEquation(block));
     } else if (block.type === "figure") {
       content.append(renderFigure(block, inputs));
+    } else if (block.type === "table") {
+      content.append(renderTable(block, ++tableNumber));
     } else if (block.type === "paragraph" || block.type === "heading") {
-      if (index === 0 && block.type === "heading" &&
-          /синтезатор сетки частот/i.test(block.text)) return;
+      if (index === 0 && block.type === "heading" && block.level === 1) return;
       const tag = block.type === "paragraph" ? "p" : (block.level === 1 ? "h3" : "h4");
       const el = document.createElement(tag);
       el.textContent = block.text;
@@ -318,7 +417,7 @@ function renderReport(data, inputs) {
   byId("paper").replaceChildren(content);
   byId("result").hidden = false;
   byId("empty").hidden = true;
-  exportButton.disabled = false;
+  updateExportButtons();
 }
 
 async function serverError(response) {
@@ -350,6 +449,7 @@ function post(url, inputs, signal) {
 }
 
 async function calculate() {
+  if (fileMode || !sectionAvailable(section)) return;
   invalidate();
   const inputs = readInputs();
   if (!inputs) {
@@ -365,28 +465,29 @@ async function calculate() {
   byId("result").setAttribute("aria-busy", "true");
   clearResult("Выполняется расчёт…");
   try {
-    const response = await post("/api/calculate", inputs, controller.signal);
+    const response = await post(sections[section].api + "/calculate", inputs, controller.signal);
     if (!response.ok) throw await serverError(response);
     const data = await response.json();
     if (version !== edition) return;
+    drafts[section].result = {data, inputs};
     renderReport(data, inputs);
-    currentInputs = { ...inputs };
     notify("");
   } catch (error) {
     if (controller.signal.aborted || version !== edition) return;
+    delete drafts[section].result;
     clearResult("Расчёт пока не выполнен.");
     notify(friendlyError(error), true);
   } finally {
     if (job === calculationRun && version === edition) {
       activeRequest = null;
-      submitButton.textContent = "Рассчитать ССЧ";
+      submitButton.textContent = calculateLabel();
       submitButton.disabled = false;
       byId("result").removeAttribute("aria-busy");
     }
   }
 }
 
-function downloadName(response) {
+function downloadName(response, fallbackName) {
   const header = response.headers.get("Content-Disposition") || "";
   const encoded = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(header);
   const quoted = /filename\s*=\s*"([^"]+)"/i.exec(header);
@@ -394,39 +495,59 @@ function downloadName(response) {
   if (encoded) {
     try { name = decodeURIComponent(encoded[1]); } catch { /* keep fallback name */ }
   }
-  return (name || "Раздел 3 — ССЧ.docx").split(/[\/\\]/).pop();
+  return (name || fallbackName).split(/[\/\\]/).pop();
 }
 
-async function exportReport() {
-  if (!currentInputs || downloadRequest) return;
-  const inputs = { ...currentInputs };
+async function exportReport(combined = false) {
+  if (downloadRequest || fileMode) return;
+  let inputs;
+  let endpoint;
+  let fallbackName;
+  const button = combined ? courseButton : exportButton;
+  if (combined) {
+    inputs = {};
+    for (const key of Object.keys(sections)) {
+      if (!sectionAvailable(key)) return;
+      inputs[key] = readInputs(key);
+      if (!inputs[key]) return;
+    }
+    endpoint = "/api/coursework/docx";
+    fallbackName = "Курсовая работа — ССЧ и БКФ.docx";
+  } else {
+    const result = drafts[section].result;
+    if (!result) return;
+    inputs = result.inputs;
+    endpoint = sections[section].api + "/docx";
+    fallbackName = "Раздел " + sections[section].chapter + " — " + sections[section].name + ".docx";
+  }
   const version = edition;
   const controller = new AbortController();
   downloadRequest = controller;
-  exportButton.disabled = true;
-  exportButton.querySelector("span").textContent = "Готовим Word…";
+  updateExportButtons();
+  button.querySelector("span").textContent = "Готовим Word…";
   notify("");
   try {
-    const response = await post("/api/docx", inputs, controller.signal);
+    const response = await post(endpoint, inputs, controller.signal);
     if (!response.ok) throw await serverError(response);
     const blob = await response.blob();
     if (version !== edition || controller.signal.aborted) return;
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = downloadName(response);
+    anchor.download = downloadName(response, fallbackName);
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    notify("Раздел ССЧ подготовлен к скачиванию.");
+    notify(combined ? "Общий Word с разделами ССЧ и БКФ подготовлен к скачиванию." :
+      "Раздел " + sections[section].name + " подготовлен к скачиванию.");
   } catch (error) {
     if (!controller.signal.aborted && version === edition) notify(friendlyError(error), true);
   } finally {
     if (version === edition) {
       downloadRequest = null;
-      exportButton.disabled = !currentInputs;
-      exportButton.querySelector("span").textContent = "Скачать Word";
+      updateExportButtons();
+      button.querySelector("span").textContent = combined ? "Скачать ССЧ и БКФ" : "Скачать Word";
     }
   }
 }
@@ -435,36 +556,98 @@ function recordTitle(row) {
   return row.name + " · " + row.group + " · вариант " + row.variant;
 }
 
+function updateVariantTitle() {
+  const edited = drafts[section].edited;
+  byId("variant-title").textContent = selectedVariant
+    ? recordTitle(selectedVariant) + (edited ? " · с правками" : "")
+    : (edited ? "Свой набор параметров" : "Вариант из списка");
+}
+
 function searchable(value) {
   return String(value).toLocaleLowerCase("ru").replace(/ё/g,"е").trim();
 }
 
 function refreshOptions() {
   const query = searchable(byId("search").value);
-  const filtered = variants.filter(row => {
-    const line = searchable(recordTitle(row));
-    return query.split(/\s+/).every(term => line.includes(term));
-  });
-  variantSelect.replaceChildren(new Option("Выбери вариант", ""));
-  for (const row of filtered) {
-    variantSelect.add(new Option(recordTitle(row), String(variants.indexOf(row))));
+  const terms = query.split(/\s+/);
+  variantSelect.replaceChildren(new Option("Ввести параметры вручную", ""));
+  for (const [index, row] of variants.entries()) {
+    const label = recordTitle(row);
+    const line = searchable(label);
+    if (!terms.every(term => line.includes(term))) continue;
+    const option = new Option(label, String(index));
+    variantSelect.add(option);
+    option.selected = row === selectedVariant;
   }
-  if (preset && filtered.includes(preset)) variantSelect.value = String(variants.indexOf(preset));
-  byId("variant-note").textContent = filtered.length ? "" : "Подходящих вариантов нет.";
+  byId("variant-note").textContent = variantsUnavailable ? "Ведомость недоступна. Введи параметры вручную." :
+    (variantSelect.options.length === 1 ? "Подходящих вариантов нет." : "");
 }
 
 function setPreset(row) {
-  preset = row;
-  for (const field of fields) {
-    const value = row.params[field.name];
-    field.value = String(value).replace(".",",");
-    field.setCustomValidity("");
+  const previousVariant = selectedVariant;
+  selectedVariant = row;
+  for (const key of Object.keys(sections)) {
+    if (!row && previousVariant && parametersOf(previousVariant, key)) {
+      drafts[key].edited = true;
+      continue;
+    }
+    drafts[key] = {};
+    const params = row && parametersOf(row, key);
+    for (const field of fieldsOf(key)) {
+      let value = row && !params ? "" : (params?.[field.name] ?? field.defaultValue);
+      if (params && field.name === "power_w" && powerByVariant.has(row)) value = powerByVariant.get(row);
+      field.value = String(value).replace(".", ",");
+      field.setCustomValidity("");
+    }
   }
-  byId("variant-title").textContent = recordTitle(row);
+  byId("power-help").textContent = row?.bkf?.power_w != null && !powerByVariant.has(row)
+    ? "Подставлена мощность из ведомости. Если мощность первой гармоники в согласованной нагрузке ГВВ уже рассчитана, укажи её здесь."
+    : powerHint;
   byId("picker").open = false;
   byId("search").value = "";
+  showSection();
+}
+
+function selectSection(next, autoCalculate = true) {
+  if (next === section) {
+    byId("report-heading").scrollIntoView({block:"start"});
+    return;
+  }
+  section = next;
+  showSection(autoCalculate);
+}
+
+function showSection(autoCalculate = true) {
+  cancelRequests();
+  for (const button of document.querySelectorAll(".tab[data-section]")) {
+    const key = button.dataset.section;
+    const active = key === section;
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+    const fields = byId("fields-" + key);
+    fields.hidden = !active;
+    fields.disabled = !active || fileMode || !sectionAvailable(key);
+  }
+  const config = sections[section];
+  const draft = drafts[section];
+  document.title = config.name + " · GeneratorTrolling";
+  byId("report-heading").textContent = config.title;
+  document.querySelectorAll(".metric dt").forEach((label, i) => { label.textContent = config.labels[i]; });
+  updateVariantTitle();
   refreshOptions();
-  calculate();
+  clearResult(defaultHint());
+  notify("");
+  if (fileMode) {
+    showLauncherHint();
+  } else if (!sectionAvailable(section)) {
+    clearResult(section === "ssc"
+      ? "Для выбранного варианта в ведомости нет данных пассивного интерполяционного ССЧ."
+      : "Для выбранного варианта в ведомости нет данных БКФ с ФНЧ Чебышёва третьего порядка.");
+  } else if (draft.result) {
+    renderReport(draft.result.data, draft.result.inputs);
+  } else if (autoCalculate && selectedVariant && !draft.edited) {
+    calculate();
+  }
 }
 
 async function loadVariants() {
@@ -472,18 +655,22 @@ async function loadVariants() {
     const response = await fetch("/api/variants");
     if (!response.ok) throw await serverError(response);
     const data = await response.json();
-    variants = data.variants.filter(item => Number(item.type) === 1 && item.params);
-    refreshOptions();
+    variants = data.variants;
   } catch {
-    byId("variant-note").textContent = "Ведомость недоступна. Введи параметры вручную.";
+    variantsUnavailable = true;
   }
+  refreshOptions();
 }
 
-fields.forEach(field => field.addEventListener("input", () => {
-  fields.forEach(input => input.setCustomValidity(""));
-  preset = null;
-  variantSelect.value = "";
-  byId("variant-title").textContent = "Свой набор параметров";
+form.querySelectorAll(".fields input").forEach(field => field.addEventListener("input", () => {
+  fieldsOf(section).forEach(input => input.setCustomValidity(""));
+  const draft = drafts[section];
+  if (field.name === "power_w") {
+    if (selectedVariant) powerByVariant.set(selectedVariant, field.value);
+    byId("power-help").textContent = powerHint;
+  }
+  draft.edited = true;
+  updateVariantTitle();
   invalidate();
 }));
 byId("search").addEventListener("input", refreshOptions);
@@ -495,18 +682,25 @@ byId("search").addEventListener("keydown", event => {
   }
 });
 variantSelect.addEventListener("change", () => {
-  if (variantSelect.value !== "") setPreset(variants[Number(variantSelect.value)]);
+  setPreset(variantSelect.value === "" ? null : variants[Number(variantSelect.value)]);
 });
 form.addEventListener("submit", event => { event.preventDefault(); calculate(); });
-exportButton.addEventListener("click", exportReport);
-byId("current-section").addEventListener("click", () => byId("report-heading").scrollIntoView({block:"start"}));
+exportButton.addEventListener("click", () => exportReport());
+courseButton.addEventListener("click", () => exportReport(true));
+document.querySelectorAll(".tab[data-section]").forEach(button => {
+  button.addEventListener("click", () => selectSection(button.dataset.section));
+});
 
-if (location.protocol === "file:") {
+function showLauncherHint() {
   clearResult("Для расчёта и экспорта в Word нужен локальный сервер.");
   notify(`В той же папке открой «${launcher}». Калькулятор запустится в браузере.`, true);
   submitButton.disabled = true;
-  form.querySelector("fieldset").disabled = true;
-} else {
+  byId("fields-" + section).disabled = true;
+}
+
+if (fileMode) showLauncherHint();
+else {
+  updateExportButtons();
   loadVariants();
 }
 </script>

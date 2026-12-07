@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Presentation MathML emitted by ssc.py, converted to editable Office Math. -->
+<!-- Calculator presentation MathML converted to editable Office Math. -->
 <xsl:stylesheet version="1.0"
   xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
   xmlns:mm="http://www.w3.org/1998/Math/MathML"
@@ -34,6 +34,19 @@
     </m:f>
   </xsl:template>
 
+  <xsl:template match="mm:msqrt">
+    <m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>
+      <m:e><xsl:apply-templates select="*"/></m:e>
+    </m:rad>
+  </xsl:template>
+
+  <xsl:template match="mm:mroot[count(*)=2]">
+    <m:rad>
+      <m:deg><xsl:apply-templates select="*[2]"/></m:deg>
+      <m:e><xsl:apply-templates select="*[1]"/></m:e>
+    </m:rad>
+  </xsl:template>
+
   <xsl:template match="mm:msub[count(*)=2]">
     <m:sSub>
       <m:e><xsl:apply-templates select="*[1]"/></m:e>
@@ -59,6 +72,6 @@
   </xsl:template>
 
   <xsl:template match="*">
-    <xsl:message terminate="yes">Неподдерживаемый узел формулы ССЧ: <xsl:value-of select="name()"/></xsl:message>
+    <xsl:message terminate="yes">Неподдерживаемый узел формулы: <xsl:value-of select="name()"/></xsl:message>
   </xsl:template>
 </xsl:stylesheet>

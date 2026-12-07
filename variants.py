@@ -30,6 +30,14 @@ def _read_xlsx(path, group):
         try:
             params={'quartz_khz':float(row[3])*1000,'lower_mhz':float(row[6]),'upper_mhz':float(row[7]),'order':int(row[8]),'step_khz':float(row[9])}
             record={'group':group,'name':row[1].strip(),'variant':str(int(row[0])),'row':number,'type':int(row[5]),'params':params}
+            if len(row) >= 16 and str(row[12]).strip().upper() == 'ФНЧ' and str(row[14]).strip() in ('3', '3.0'):
+                record['bkf'] = {
+                    'lower_mhz': params['lower_mhz'], 'upper_mhz': params['upper_mhz'],
+                    'overlap': float(row[13]), 'branch': int(row[15]),
+                    'power_w': float(row[11]) if row[11] not in (None, '') else None,
+                }
+            else:
+                record['bkf'] = None
         except (ValueError,TypeError):
             raise ValueError(f'Не удалось прочитать исходные данные. Группа {group}, строка {number}.') from None
         records.append(record)

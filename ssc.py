@@ -123,6 +123,10 @@ def _sum(lower, upper, body):
 
 
 def _linear(node):
+    if node.tag == "msqrt":
+        return "√(" + "".join(_linear(child) for child in node) + ")"
+    if node.tag == "mroot":
+        return "корень(" + _linear(node[0]) + ", степень " + _linear(node[1]) + ")"
     if node.tag == "mfrac":
         return "(" + _linear(node[0]) + ")/(" + _linear(node[1]) + ")"
     if node.tag == "msub":

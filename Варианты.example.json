@@ -11,6 +11,13 @@
       "upper_mhz": 16,
       "order": 5,
       "step_khz": 2
+    },
+    "bkf": {
+      "lower_mhz": 4,
+      "upper_mhz": 16,
+      "overlap": 1.5,
+      "branch": 4,
+      "power_w": 100
     }
   },
   {
@@ -25,6 +32,13 @@
       "upper_mhz": 24,
       "order": 4,
       "step_khz": 10
+    },
+    "bkf": {
+      "lower_mhz": 6,
+      "upper_mhz": 24,
+      "overlap": 1.5,
+      "branch": 3,
+      "power_w": null
     }
   }
 ]

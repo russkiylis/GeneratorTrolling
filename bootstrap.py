@@ -137,7 +137,8 @@ def main(args):
         args = args[1:]
     has_catalog = any((ROOT / name).is_file() for name in ("Варианты.json", "Варианты.example.json"))
     if not has_catalog or not all((ROOT / name).is_file() for name in (
-        "coursecalc.py", "requirements.txt", "ssc_mathml_to_omml.xsl",
+        "coursecalc.py", "ssc.py", "bkf.py", "figures.py", "word_section.py",
+        "requirements.txt", "ssc_mathml_to_omml.xsl",
         "formatting/spec.json", "labdocx/builder.py", "Калькулятор курсовой.html",
     )):
         raise RuntimeError("Файлы калькулятора распакованы не полностью. Распакуй ZIP целиком и повтори запуск.")

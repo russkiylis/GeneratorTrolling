@@ -1,5 +1,6 @@
-"""Векторные функциональные схемы ПИ и датчика опорных частот."""
+"""Векторные схемы и характеристики узлов передатчика для сайта и Word."""
 from html import escape
+from math import ceil
 from pathlib import Path
 import os
 import shutil
@@ -30,6 +31,14 @@ class Drawing:
 
     def indexed_frequency(self, x, y, index):
         self.parts.append(f'<text x="{x}" y="{y}" text-anchor="middle" font-family="Times New Roman,serif" font-size="22" font-style="italic" fill="#101b23" stroke="none">f<tspan dy="4" font-size="15">{index}</tspan></text>')
+
+    def indexed(self, x, y, symbol, index, size=23, align="middle"):
+        self.parts.append(
+            f'<text x="{x}" y="{y}" text-anchor="{align}" font-family="Times New Roman,'
+            f'DejaVu Serif,serif" font-style="italic" font-size="{size}" fill="#101b23" '
+            f'stroke="none">{escape(symbol)}<tspan dy="{size*.23:g}" '
+            f'font-size="{size*.73:g}">{escape(index)}</tspan></text>'
+        )
 
     def converter(self, x, y, operation, w=70, h=42):
         self.rect(x, y, w, h)
@@ -116,11 +125,161 @@ def references(model):
     return d.svg()
 
 
+def _coil(d, x, y, radius, turns=4):
+    arcs = " ".join(f"a{radius},{radius} 0 0 1 {2*radius},0" for _ in range(turns))
+    d.parts.append(f'<path d="M{x},{y} {arcs}"/>')
+
+
+def _shunt_capacitor(d, x, top, bottom):
+    middle = (top + bottom) / 2
+    for plate in (middle - 4, middle + 4):
+        d.line(f"{x-20},{plate} {x+20},{plate}")
+    d.line(f"{x},{top} {x},{middle-4}")
+    d.line(f"{x},{middle+4} {x},{bottom}")
+    d.dot(x, top)
+    d.dot(x, bottom)
+
+
+def _label_number(value, places):
+    rounded = f"{value:.{places}f}".rstrip("0").rstrip(".")
+    if value and rounded == "0":
+        rounded = f"{value:.3g}"
+    return rounded.replace(".", ",")
+
+
+def bkf_filter():
+    """Общая лестничная схема из рис. 3.1а, с нумерацией от нагрузки."""
+    d = Drawing(840, 212, "Лестничная схема ФНЧ с источником тока и нагрузкой")
+    top, bottom = 68, 182
+    d.line(f"51,{top} 267,{top}")
+    _coil(d, 267, top, 11)
+    d.line(f"355,{top} 424,{top}")
+    d.parts.append(f'<path d="M424,{top} H475" stroke-dasharray="5 5"/>')
+    d.line(f"475,{top} 497,{top}")
+    _coil(d, 497, top, 11)
+    d.line(f"585,{top} 804,{top}")
+    d.line(f"51,{bottom} 804,{bottom}")
+
+    center = (top + bottom) / 2
+    d.line(f"51,{top} 51,{center-20}")
+    d.line(f"51,{center+20} 51,{bottom}")
+    d.parts.append(f'<circle cx="51" cy="{center}" r="20"/>')
+    d.line(f"51,{center+13} 51,{center-12}", True)
+    for x, name in ((115, "вых"), (723, "н")):
+        d.line(f"{x},{top} {x},{center-22}")
+        d.rect(x-7, center-22, 14, 44)
+        d.line(f"{x},{center+22} {x},{bottom}")
+        d.dot(x, top)
+        d.dot(x, bottom)
+        if name == "вых":
+            d.indexed(x+15, center+4, "R", name, align="start")
+        else:
+            d.indexed(x-15, center+4, "R", name, align="end")
+
+    for x, index in ((224, "n"), (393, "n−2"), (642, "1")):
+        _shunt_capacitor(d, x, top, bottom)
+        d.indexed(x+12, center+30, "C", index, align="start")
+    d.line("158,52 206,52", True)
+    d.indexed(179, 40, "I", "1")
+    d.indexed(311, 40, "L", "n−1")
+    d.indexed(541, 40, "L", "2")
+    d.line(f"797,{center} 797,{top+3}", True)
+    d.line(f"797,{center} 797,{bottom-3}", True)
+    d.indexed(787, center+4, "U", "н", align="end")
+    return d.svg()
+
+
+def bkf_nominals(model):
+    r = model["result"]
+    d = Drawing(800, 205, "ФНЧ третьего порядка с расчётными значениями элементов")
+    top, bottom = 80, 173
+    d.line(f"56,{top} 342,{top}")
+    _coil(d, 342, top, 15)
+    d.line(f"462,{top} 744,{top}")
+    d.line(f"56,{bottom} 744,{bottom}")
+    for x, name in ((56, "Вход"), (744, "Выход")):
+        d.label(x, top-24, name)
+        for y in (top, bottom):
+            d.parts.append(f'<circle cx="{x}" cy="{y}" r="3.7" fill="white"/>')
+    for x, name in ((224, "C₃"), (581, "C₁")):
+        _shunt_capacitor(d, x, top, bottom)
+        d.label(x, bottom+23, f"{name} = {_label_number(r['capacitance_pf'], 2)} пФ")
+    d.label(402, 42, f"L₂ = {_label_number(r['inductance_uh'], 5)} мкГн")
+    return d.svg()
+
+
+def bkf_response(model):
+    from bkf import attenuation_db
+
+    r = model["result"]
+    cutoff = r["cutoff_mhz"]
+    stop = r["omega_stop"]
+    epsilon2 = r["epsilon2"]
+    # Normalized frequency is the common coordinate for the trace and both scales.
+    xmax = max(1, stop) * 1.14
+    ystep = 5
+    ymax = max(ystep, ystep * ceil(attenuation_db(xmax, epsilon2) / ystep))
+    left, right, top, bottom = 107, 797, 50, 235
+    def x(omega):
+        return left + omega / xmax * (right-left)
+    def y(attenuation):
+        return top + attenuation / ymax * (bottom-top)
+
+    d = Drawing(825, 345, "АЧХ фильтра Чебышёва третьего порядка. Частота в МГц и в долях частоты среза.")
+    d.label(left, top-22, "Передача, дБ", 21, align="start")
+    for db in range(0, ymax+1, ystep):
+        ordinate = y(db)
+        d.parts.append(f'<path d="M{left},{ordinate} H{right}" stroke="#c6cdd0" stroke-width="1"/>')
+        d.line(f"{left-5},{ordinate} {left},{ordinate}")
+        d.label(left-11, ordinate+6, "0" if db == 0 else f"−{db}", 19, align="end")
+    d.line(f"{left},{top-6} {left},{bottom} {right},{bottom}")
+
+    harmonics = [r["branch_low_mhz"], cutoff, r["harmonic_mhz"]]
+    normalized = [f/cutoff for f in harmonics]
+    # Keep adjacent labels readable even for a very narrow tuning band.
+    label_x = [x(value) for value in normalized]
+    gap = 78
+    for i in range(1, len(label_x)):
+        label_x[i] = max(label_x[i], label_x[i-1]+gap)
+    label_x[-1] = min(label_x[-1], right-9)
+    for i in (1, 0):
+        label_x[i] = min(label_x[i], label_x[i+1]-gap)
+
+    d.label(left-27, bottom+49, "f, МГц", 20, align="end")
+    d.indexed(left-16, bottom+85, "Ω = f / f", "гр", size=18, align="end")
+    for ordinate in (bottom+49, bottom+85):
+        d.label(left, ordinate, "0", 19)
+    for hz, omega, column in zip(harmonics, normalized, label_x):
+        pos = x(omega)
+        d.parts.append(f'<path d="M{pos},{top} V{bottom}" stroke="#919da3" '
+                       'stroke-width="1" stroke-dasharray="4 5"/>')
+        d.line(f"{pos},{bottom} {pos},{bottom+4} {column},{bottom+20}")
+        d.label(column, bottom+49, _label_number(hz, 3), 20)
+        d.label(column, bottom+85, _label_number(omega, 4), 20)
+
+    points = []
+    for tick in range(401):
+        w = xmax * tick / 400
+        points.append(f"{x(w):.2f},{y(attenuation_db(w, epsilon2)):.2f}")
+    d.parts.append(f'<polyline points="{" ".join(points)}" stroke-width="2.8"/>')
+    for omega in normalized:
+        d.dot(x(omega), y(attenuation_db(omega, epsilon2)))
+    stop_y = y(r["attenuation_db"])
+    d.label(x(stop)-9, stop_y+22, f"−{_label_number(r['attenuation_db'], 2)} дБ", 19, align="end")
+    return d.svg()
+
+
 def figure_svg(key,model):
     if key=='synth':
         return synthesizer(model)
     if key=='references':
         return references(model)
+    if key == 'bkf_filter':
+        return bkf_filter()
+    if key == 'bkf_nominals':
+        return bkf_nominals(model)
+    if key == 'bkf_response':
+        return bkf_response(model)
     raise ValueError('Неизвестная схема.')
 
 
