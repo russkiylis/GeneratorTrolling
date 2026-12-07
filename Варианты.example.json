@@ -15,6 +15,7 @@
     "bkf": {
       "lower_mhz": 4,
       "upper_mhz": 16,
+      "filter_order": 3,
       "overlap": 1.5,
       "branch": 4,
       "power_w": 100
@@ -36,6 +37,7 @@
     "bkf": {
       "lower_mhz": 6,
       "upper_mhz": 24,
+      "filter_order": 5,
       "overlap": 1.5,
       "branch": 3,
       "power_w": null

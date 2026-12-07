@@ -1,6 +1,7 @@
-"""БКФ с ФНЧ Чебышёва третьего порядка, расчёт по гл. 3 пособия ЛЭТИ."""
+"""БКФ с ФНЧ Чебышёва третьего и пятого порядков, гл. 3 пособия ЛЭТИ."""
 
 import math
+from decimal import Decimal
 from fractions import Fraction
 
 from ssc import _format as _decimal, _formula, _freq, _id, _power, _ratio, _row, _sub, _tag, _text
@@ -8,23 +9,33 @@ from ssc import _format as _decimal, _formula, _freq, _id, _power, _ratio, _row,
 
 DEFAULTS = {
     "lower_mhz": 2.5, "upper_mhz": 20, "overlap": 1.5, "branch": 6,
-    "load_ohm": 50, "power_w": None,
+    "load_ohm": 50, "power_w": None, "filter_order": 3,
 }
 FIELD_NAMES = {
     "lower_mhz": "нижняя частота", "upper_mhz": "верхняя частота",
     "overlap": "коэффициент перекрытия", "branch": "номер фильтра",
     "load_ohm": "сопротивление нагрузки", "power_w": "мощность в нагрузке",
+    "filter_order": "порядок ФНЧ",
 }
-# Табл. 3.1 пособия, с. 54. Для n = 3: δ (дБ), ε², c₁ = c₃, l₂.
+# Табл. 3.1 пособия, с. 54. Порядок → δ, дБ → (ε², c₁, l₂, c₃[, l₄, c₅]).
 PROTOTYPES = {
-    0.1: (0.0233, 1.0316, 1.1474),
-    0.25: (0.0593, 1.3034, 1.1463),
-    0.5: (0.122, 1.5963, 1.0967),
-    1: (0.2589, 2.0236, 0.9941),
+    3: {
+        0.1: (0.0233, 1.0316, 1.1474, 1.0316),
+        0.25: (0.0593, 1.3034, 1.1463, 1.3034),
+        0.5: (0.122, 1.5963, 1.0967, 1.5963),
+        1: (0.2589, 2.0236, 0.9941, 2.0236),
+    },
+    5: {
+        0.1: (0.0233, 1.1468, 1.3712, 1.9750, 1.3712, 1.1468),
+        0.25: (0.0593, 1.3824, 1.3264, 2.2091, 1.3264, 1.3824),
+        0.5: (0.122, 1.7058, 1.2296, 2.5408, 1.2296, 1.7058),
+        1: (0.2589, 2.1349, 1.0911, 3.0009, 1.0911, 2.1349),
+    },
 }
 RIPPLE_DB = 1
-_, C_PROTO, L_PROTO = PROTOTYPES[RIPPLE_DB]
 VOLTAGE_FACTOR = 1.3
+E24 = (10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30,
+       33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91)
 
 # Табл. 3.2 в печатной нумерации, с. 56. В порядке номеров строк:
 # ёмкость, пФ; допустимое ВЧ-напряжение, В; реактивная мощность, вар.
@@ -57,10 +68,17 @@ def _num(value, places=3):
     return _tag("mn", text=_format(value, places))
 
 
-def attenuation_db(omega, epsilon2):
-    """Затухание по мощности при нормированной частоте omega."""
-    t3 = 4 * omega ** 3 - 3 * omega
-    return 10 * math.log10(1 + epsilon2 * t3 ** 2)
+def _chebyshev(omega, order):
+    if order == 3:
+        return 4 * omega ** 3 - 3 * omega
+    if order == 5:
+        return omega * (16 * omega ** 4 - 20 * omega ** 2 + 5)
+    raise ValueError("Для ФНЧ поддерживаются порядки 3 и 5.")
+
+
+def attenuation_db(omega, epsilon2, filter_order=3):
+    """Точная характеристика Чебышёва для АЧХ, включая полосу пропускания."""
+    return 10 * math.log10(1 + epsilon2 * _chebyshev(omega, filter_order) ** 2)
 
 
 def _parameters(params):
@@ -86,7 +104,52 @@ def _parameters(params):
     if not values["branch"].is_integer():
         raise ValueError("Номер фильтра должен быть целым числом.")
     values["branch"] = int(values["branch"])
+    if values["filter_order"] not in PROTOTYPES:
+        raise ValueError("Для ФНЧ поддерживаются порядки 3 и 5.")
+    values["filter_order"] = int(values["filter_order"])
     return values
+
+
+def _nearest_e24(value):
+    size = Decimal(str(value))
+    step = Decimal(1).scaleb(size.adjusted() - 1)
+    # Верхний кандидат — первый номинал следующей декады.
+    mantissa = min((*E24, 100), key=lambda k: abs(k * step - size))
+    return float(mantissa * step)
+
+
+def _capacitor(coefficient, angular, load, power, order):
+    c_pf = coefficient / (load * angular) * 1e12
+    if not math.isfinite(c_pf) or c_pf <= 0:
+        raise ArithmeticError
+    nominal = None
+    if order == 5:
+        nominal = _nearest_e24(c_pf)
+    elif CAPACITORS[0][0] <= c_pf <= CAPACITORS[-1][0]:
+        nominal = min(CAPACITORS, key=lambda item: abs(item[0] - c_pf))[0]
+    row = voltage_max = reactive_max = None
+    for index, (tabulated_pf, voltage_rating, reactive_rating) in enumerate(CAPACITORS, 1):
+        if tabulated_pf == nominal:
+            row, voltage_max, reactive_max = index, voltage_rating, reactive_rating
+            break
+    design_reactive_per_w = VOLTAGE_FACTOR ** 2 * coefficient
+    reactive_per_w = (VOLTAGE_FACTOR ** 2 * load * nominal * 1e-12 * angular
+                      if nominal is not None else None)
+    voltage = VOLTAGE_FACTOR * math.sqrt(2 * load * power) if power is not None else None
+    reactive = reactive_per_w * power if power is not None and nominal is not None else None
+    cap = {
+        "capacitance_pf": c_pf,
+        "capacitor_pf": nominal, "capacitor_row": row, "voltage_limit_v": voltage_max,
+        "reactive_limit_var": reactive_max, "voltage_v": voltage, "reactive_var": reactive,
+        "design_reactive_per_w": design_reactive_per_w,
+        "design_reactive_var": design_reactive_per_w * power if power is not None else None,
+        "nominal_reactive_per_w": reactive_per_w,
+        "ratings_ok": (voltage <= voltage_max and reactive <= reactive_max)
+                      if row is not None and reactive is not None else None,
+    }
+    if any(isinstance(value, float) and not math.isfinite(value) for value in cap.values()):
+        raise ArithmeticError
+    return cap
 
 
 def _model(v):
@@ -108,37 +171,30 @@ def _model(v):
     actual_k = (high / low) ** (1 / count)
     edges = [low * actual_k ** i for i in range(count)] + [high]
     bottom, cutoff = edges[branch - 1:branch + 1]
-    omega_stop = 2 / actual_k
+    omega_stop = 1.0 if exact_ratio == 2 ** count else 2 / actual_k
     epsilon2 = 10 ** (RIPPLE_DB / 10) - 1
     angular = 2 * math.pi * cutoff * 1e6
-    c_pf = C_PROTO / (load * angular) * 1e12
-    l_uh = L_PROTO * load / angular * 1e6
-    if not all(math.isfinite(x) and x > 0 for x in (c_pf, l_uh, angular, 2 * bottom)):
+    order = v["filter_order"]
+    _, c1, l2, c3, *_ = PROTOTYPES[order][RIPPLE_DB]
+    approximate = order == 5 and omega_stop > 1
+    t_stop = 16 * omega_stop ** 5 if approximate else _chebyshev(omega_stop, order)
+    l_uh = l2 * load / angular * 1e6
+    if not all(math.isfinite(x) and x > 0 for x in (l_uh, angular, 2 * bottom)):
         raise ValueError("Числовой диапазон расчёта превышен. Проверь единицы исходных величин.")
-    nominal = row = voltage_max = reactive_max = None
-    if CAPACITORS[0][0] <= c_pf <= CAPACITORS[-1][0]:
-        row, (nominal, voltage_max, reactive_max) = min(
-            enumerate(CAPACITORS, 1), key=lambda item: abs(item[1][0] - c_pf))
-    design_reactive_per_w = VOLTAGE_FACTOR ** 2 * load * angular * c_pf * 1e-12
-    reactive_per_w = (VOLTAGE_FACTOR ** 2 * load * nominal * 1e-12 * angular
-                      if nominal is not None else None)
-    voltage = VOLTAGE_FACTOR * math.sqrt(2 * load * power) if power is not None else None
-    reactive = reactive_per_w * power if power is not None and nominal is not None else None
-    return {
+    result = {
         "count": count, "count_raw": raw_count, "overlap_actual": actual_k,
         "bands_mhz": list(map(list, zip(edges, edges[1:]))),
         "branch_low_mhz": bottom, "cutoff_mhz": cutoff, "harmonic_mhz": 2 * bottom,
         "omega_stop": omega_stop, "epsilon2": epsilon2,
-        "attenuation_db": attenuation_db(omega_stop, epsilon2),
-        "capacitance_pf": c_pf, "inductance_uh": l_uh,
-        "capacitor_pf": nominal, "capacitor_row": row, "voltage_limit_v": voltage_max,
-        "reactive_limit_var": reactive_max, "voltage_v": voltage, "reactive_var": reactive,
-        "design_reactive_per_w": design_reactive_per_w,
-        "design_reactive_var": design_reactive_per_w * power if power is not None else None,
-        "nominal_reactive_per_w": reactive_per_w,
-        "ratings_ok": (voltage <= voltage_max and reactive <= reactive_max) if reactive is not None else None,
+        "stop_polynomial": t_stop, "attenuation_method": "leading_term" if approximate else "exact",
+        "attenuation_db": 10 * math.log10(1 + epsilon2 * t_stop ** 2),
+        "exact_attenuation_db": attenuation_db(omega_stop, epsilon2, order),
+        "inductance_uh": l_uh, **_capacitor(c1, angular, load, power, order),
         "is_sqrt_two": exact_ratio ** 2 == 2 ** count,
     }
+    if order == 5:
+        result["center_capacitor"] = _capacitor(c3, angular, load, power, order)
+    return result
 
 
 def _sqrt(*args):
@@ -160,7 +216,10 @@ def _report(v, r):
     bottom, cutoff = r["branch_low_mhz"], r["cutoff_mhz"]
     omega, eps = r["omega_stop"], r["epsilon2"]
     c_pf, l_uh = r["capacitance_pf"], r["inductance_uh"]
-    nominal = r["capacitor_pf"]
+    order = v["filter_order"]
+    order_word = "пятого" if order == 5 else "третьего"
+    _, c1, l2, c3, *_ = PROTOTYPES[order][RIPPLE_DB]
+    center = r.get("center_capacitor")
     w, p_load, r_load = _sub("ω", "гр"), _sub("P", "н"), _sub("R", "н")
     f_low, f_high = _freq("н"), _freq("в")
     f_branch = _freq(f"гр,{branch}")
@@ -226,45 +285,66 @@ def _report(v, r):
     paragraph("Фильтр работает на согласованную линию. Поэтому сопротивление нагрузки "
               "равно волновому сопротивлению линии.")
     formula(r_load, "=", _sub("ρ", "л"), "=", _num(load), _text(" Ом"))
-    paragraph("Для заданного третьего порядка найдём значение полинома Чебышёва на частоте второй гармоники.")
+    t_stop = r["stop_polynomial"]
+    tn_stop = _row(_sub("T", order), "(", omega_z, ")")
+    approximate = r["attenuation_method"] == "leading_term"
+    if approximate:
+        paragraph("На частоте второй гармоники оценим полином Чебышёва пятого порядка "
+                  "по его старшему члену.")
+        formula(tn_stop, "≈", _power(2, _row(5, "−", 1)), "·", _power(omega_z, 5),
+                "≈", 16, "·", _power(_num(omega, 4), 5), "≈", _num(t_stop, 4))
+        paragraph("Получаем приближённую оценку затухания второй гармоники")
+    elif order == 5:
+        paragraph("Вторая гармоника совпадает с частотой среза. В этой точке полином "
+                  "Чебышёва равен единице.")
+        formula(tn_stop, "=", _sub("T", 5), "(", 1, ")", "=", 1)
+        paragraph("Затухание на границе полосы пропускания составит")
+    else:
+        paragraph("Для заданного третьего порядка найдём значение полинома Чебышёва на "
+                  "частоте второй гармоники.")
 
-    def cheb_sum(x, exponent, inverse):
-        base = _row("(", x, "+", _sqrt(_power(x, 2), "−", 1), ")")
-        return _row(_power(base, exponent), "+", _power(base, inverse))
+        def cheb_sum(x, exponent, inverse):
+            base = _row("(", x, "+", _sqrt(_power(x, 2), "−", 1), ")")
+            return _row(_power(base, exponent), "+", _power(base, inverse))
 
-    tn = _row(_sub("T", "n"), "(", _id("Ω"), ")")
-    formula(tn, "=", _ratio(cheb_sum(_id("Ω"), _id("n"), _row("−", _id("n"))), 2))
-    t_stop = 4 * omega ** 3 - 3 * omega
-    t3 = _row(_sub("T", 3), "(", omega_z, ")")
-    # Оба слагаемых формулы (3.3) для фильтра третьего порядка.
-    formula(t3, "≈", _ratio(cheb_sum(_num(omega, 4), 3, "−3"), 2),
-            "≈", _num(t_stop, 4))
-    paragraph("Затухание второй гармоники на нижней частоте настройки составит")
-    formula(_sub("a", 2), "=", 10, "·", _log(1, "+", e2, "·", _power(t3, 2)),
+        tn = _row(_sub("T", "n"), "(", _id("Ω"), ")")
+        formula(tn, "=", _ratio(cheb_sum(_id("Ω"), _id("n"), _row("−", _id("n"))), 2))
+        formula(tn_stop, "≈", _ratio(cheb_sum(_num(omega, 4), order, _row("−", order)), 2),
+                "≈", _num(t_stop, 4))
+        paragraph("Затухание второй гармоники на нижней частоте настройки составит")
+    formula(_sub("a", 2), "=", 10, "·", _log(1, "+", e2, "·", _power(tn_stop, 2)),
             "≈", 10, "·", _log(1, "+", _num(eps, 4), "·", _power(_num(t_stop, 4), 2)),
-            "≈", _num(r["attenuation_db"], 2), _text(" дБ"))
-    paragraph("Коэффициенты нормированного ФНЧ третьего порядка при согласованной "
+            "≈", _num(r["attenuation_db"], 3 if approximate else 2), _text(" дБ"))
+    paragraph(f"Коэффициенты нормированного ФНЧ {order_word} порядка при согласованной "
               "нагрузке выбираем по следующей таблице.")
-    blocks.append({"type": "table", "text": "Коэффициенты фильтра Чебышёва третьего порядка",
-                   "columns": ["δ, дБ", "ε²", "c₁", "l₂", "c₃"],
-                   "rows": [[_format(delta), _format(e2_tab, 4), _format(c, 4),
-                             _format(l2, 4), _format(c, 4)]
-                            for delta, (e2_tab, c, l2) in PROTOTYPES.items()]})
+    blocks.append({"type": "table", "text": f"Коэффициенты фильтра Чебышёва {order_word} порядка",
+                   "columns": ["δ, дБ", "ε²", "c₁", "l₂", "c₃", "l₄", "c₅"][:order + 2],
+                   "rows": [[_format(delta), *[_format(value, 4) for value in row]]
+                            for delta, row in PROTOTYPES[order].items()]})
     paragraph("При выбранной неравномерности 1 дБ получаем")
-    formula(_sub("c", 1), "=", _sub("c", 3), "=", _num(C_PROTO, 4), ",", _text(" "),
-            _sub("l", 2), "=", _num(L_PROTO, 4))
+    if center:
+        formula(_sub("c", 1), "=", _sub("c", 5), "=", _num(c1, 4), ",", _text(" "),
+                _sub("c", 3), "=", _num(c3, 4))
+        formula(_sub("l", 2), "=", _sub("l", 4), "=", _num(l2, 4))
+    else:
+        formula(_sub("c", 1), "=", _sub("c", 3), "=", _num(c1, 4), ",", _text(" "),
+                _sub("l", 2), "=", _num(l2, 4))
     paragraph("Пересчитаем ёмкости и индуктивность прототипа на заданное "
               "сопротивление нагрузки и граничную частоту выбранного фильтра.")
     formula(w, "=", 2, _id("π"), f_branch, "≈", 2, _id("π"), "·", _num(cutoff), "·",
             _power(10, 6), "≈", _num(2 * math.pi * cutoff, 3), "·", _power(10, 6), _text(" рад/с"))
     denom = _row(2, _id("π"), "·", _num(cutoff), "·", _power(10, 6))
-    formula(_sub("C", 1), "=", _sub("C", 3), "=", _ratio(_sub("c", 1), _row(r_load, w)),
-            "≈", _ratio(_num(C_PROTO, 4), _row(_num(load), "·", denom)), "≈", _num(c_pf, 2), pf)
-    formula(_sub("L", 2), "=", _ratio(_row(_sub("l", 2), r_load), w),
-            "≈", _ratio(_row(_num(L_PROTO, 4), "·", _num(load)), denom), "≈", _num(l_uh, 5), uh)
+    formula(_sub("C", 1), "=", _sub("C", order), "=", _ratio(_sub("c", 1), _row(r_load, w)),
+            "≈", _ratio(_num(c1, 4), _row(_num(load), "·", denom)), "≈", _num(c_pf, 2), pf)
+    if center:
+        formula(_sub("C", 3), "=", _ratio(_sub("c", 3), _row(r_load, w)),
+                "≈", _ratio(_num(c3, 4), _row(_num(load), "·", denom)), "≈",
+                _num(center["capacitance_pf"], 2), pf)
+    equal_l4 = ["=", _sub("L", 4)] if center else []
+    formula(_sub("L", 2), *equal_l4, "=", _ratio(_row(_sub("l", 2), r_load), w),
+            "≈", _ratio(_row(_num(l2, 4), "·", _num(load)), denom), "≈", _num(l_uh, 5), uh)
     figure("bkf_nominals", f"ФНЧ № {branch} с расчётными значениями элементов")
 
-    pq1, pq3 = _sub("P", "Q1"), _sub("P", "Q3")
     factor = _power(_num(VOLTAGE_FACTOR), 2)
     power_value = f" ({_format(power)} Вт)" if power is not None else ""
     paragraph("Двухтактная схема оконечного каскада и работа транзисторов в классе B "
@@ -272,33 +352,51 @@ def _report(v, r):
               "достаточно оценить их реактивную мощность по первой гармонике. За Pн принимаем "
               "мощность этой гармоники, которую оба плеча вместе отдают в согласованную "
               f"нагрузку{power_value}.")
-    paragraph("Конденсаторы C₁ и C₃ включены в поперечные ветви фильтра. При заданном "
+    labels = "C₁, C₃ и C₅" if center else "C₁ и C₃"
+    if center:
+        values = (f"Для крайних конденсаторов подставляем {_format(c_pf, 2)} пФ, "
+                  f"для среднего — {_format(center['capacitance_pf'], 2)} пФ.")
+    else:
+        values = f"Для каждого конденсатора подставляем расчётную ёмкость {_format(c_pf, 2)} пФ."
+    paragraph(f"Конденсаторы {labels} включены в поперечные ветви фильтра. При заданном "
               "напряжении ток через конденсатор растёт с частотой, поэтому берём верхнюю "
               f"частоту поддиапазона — {_format(cutoff)} МГц. Амплитуду напряжения на "
-              "конденсаторе принимаем в 1,3 раза больше амплитуды на нагрузке. Для каждого "
-              f"конденсатора подставляем расчётную ёмкость {_format(c_pf, 2)} пФ.")
-    if power is None:
-        input_power = p_load
-        answer = [_num(r["design_reactive_per_w"], 3), "·", _ratio(p_load, _text("Вт")), _text(" вар")]
-    else:
-        input_power = _num(power)
-        answer = [_num(r["design_reactive_var"] / 1000, 3), _text(" кВ·А")]
-    formula(pq1, "=", pq3, "=", factor, "·", 2, _id("π"), p_load, r_load,
-            f_branch, _sub("C", "1,3"))
-    formula(pq1, "=", pq3, "≈", factor, "·", 2, _id("π"), "·", input_power, "·",
-            _num(load), "·", _num(cutoff), "·", _power(10, 6), "·",
-            _num(c_pf, 2), "·", _power(10, "−12"), "≈", *answer)
+              "конденсаторе принимаем в 1,3 раза больше амплитуды на нагрузке. " + values)
 
-    winding = f"Катушка индуктивностью {_format(l_uh, 5)} мкГн изготавливается индивидуально."
-    if nominal is None:
-        paragraph(f"Расчётная ёмкость {_format(c_pf, 2)} пФ выходит за пределы "
-                  "табличного ряда конденсаторов К15У (1,5–10 000 пФ).")
-        paragraph(winding)
-    elif r["ratings_ok"] is False:
-        paragraph(f"Для ближайшего номинала К15У ({_format(nominal)} пФ) нагрузка превышает допустимую.")
-        paragraph(winding)
+    def capacitor_power(cap, index, *left):
+        if power is None:
+            input_power = p_load
+            answer = [_num(cap["design_reactive_per_w"], 3), "·", _ratio(p_load, _text("Вт")), _text(" вар")]
+        else:
+            input_power = _num(power)
+            answer = [_num(cap["design_reactive_var"] / 1000, 3), _text(" кВ·А")]
+        formula(*left, "=", factor, "·", 2, _id("π"), p_load, r_load, f_branch, _sub("C", index))
+        formula(*left, "≈", factor, "·", 2, _id("π"), "·", input_power, "·",
+                _num(load), "·", _num(cutoff), "·", _power(10, 6), "·",
+                _num(cap["capacitance_pf"], 2), "·", _power(10, "−12"), "≈", *answer)
+
+    capacitor_power(r, f"1,{order}", _sub("P", "Q1"), "=", _sub("P", f"Q{order}"))
+    if center:
+        capacitor_power(center, 3, _sub("P", "Q3"))
+
+    def selection(cap, symbols):
+        nominal = cap["capacitor_pf"]
+        if nominal is None:
+            return (f"Расчётная ёмкость {symbols} ({_format(cap['capacitance_pf'], 2)} пФ) "
+                    "выходит за пределы табличного ряда К15У (1,5–10 000 пФ).")
+        if cap["ratings_ok"] is False:
+            return f"Для {symbols} нагрузка на ближайший номинал К15У ({_format(nominal)} пФ) превышает допустимую."
+        if center:
+            return f"{symbols} — {_format(nominal)} пФ."
+        return f"Для {symbols} выбираем конденсаторы К15У ёмкостью {_format(nominal)} пФ."
+
+    if center:
+        paragraph("Из ряда E24 выбираем ближайшие к расчётным значениям номиналы конденсаторов.")
+        paragraph(selection(r, "C₁ и C₅") + " " + selection(center, "C₃"))
+        paragraph(f"Катушки L₂ и L₄ индуктивностью {_format(l_uh, 5)} мкГн каждая изготавливаются индивидуально.")
     else:
-        paragraph(f"Для C₁ и C₃ выбираем конденсаторы К15У ёмкостью {_format(nominal)} пФ. " + winding)
+        paragraph(selection(r, "C₁ и C₃") +
+                  f" Катушка индуктивностью {_format(l_uh, 5)} мкГн изготавливается индивидуально.")
     return blocks
 
 

@@ -1,9 +1,53 @@
 import unittest
+from xml.etree import ElementTree
 
-from bkf import DEFAULTS, calculate
+from bkf import DEFAULTS, attenuation_db, calculate
+from figures import figure_svg
 
 
 class FilterBankTests(unittest.TestCase):
+    def test_fifth_order_reference(self):
+        data = calculate(dict(lower_mhz=5, upper_mhz=30, overlap=1.5, branch=2,
+                              filter_order=5, load_ohm=75, power_w=90.412))
+        r = data["result"]
+        central = r["center_capacitor"]
+        self.assertEqual(r["count"], 5)
+        self.assertAlmostEqual(r["cutoff_mhz"], 10.23836256)
+        self.assertAlmostEqual(r["capacitance_pf"], 442.49249, places=5)
+        self.assertAlmostEqual(central["capacitance_pf"], 621.98497, places=5)
+        self.assertAlmostEqual(r["inductance_uh"], 1.27208299)
+        self.assertAlmostEqual(r["attenuation_db"], 32.756424, places=5)
+        self.assertEqual(r["attenuation_method"], "leading_term")
+        self.assertAlmostEqual(attenuation_db(r["omega_stop"], r["epsilon2"], 5), 25.674265, places=5)
+        self.assertAlmostEqual(r["design_reactive_var"], 326.204778, places=5)
+        self.assertAlmostEqual(central["design_reactive_var"], 458.526357, places=5)
+        self.assertEqual((r["capacitor_pf"], central["capacitor_pf"]), (430, 620))
+        for cap in (r, central):
+            self.assertIsNone(cap["ratings_ok"])
+            self.assertIsNone(cap["capacitor_row"])
+        response = ElementTree.fromstring(figure_svg("bkf_response", data))
+        self.assertIn("−25,67 дБ", [node.text for node in response.findall(".//{*}text")])
+        svg = ElementTree.fromstring(figure_svg("bkf_nominals", data))
+        labels = [node.text for node in svg.findall(".//{*}text")]
+        for label in ("C₁ = 442,49 пФ", "C₅ = 442,49 пФ", "C₃ = 621,98 пФ",
+                      "L₂ = 1,27208 мкГн", "L₄ = 1,27208 мкГн"):
+            self.assertIn(label, labels)
+
+    def test_filter_order_validation_and_legacy_inputs(self):
+        self.assertEqual(calculate({})["inputs"]["filter_order"], 3)
+        self.assertEqual(calculate({"filter_order": "5"})["inputs"]["filter_order"], 5)
+        for invalid in (0, 2, 3.5, 4, 7, None):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                calculate({"filter_order": invalid})
+
+    def test_fifth_order_stop_on_passband_edge(self):
+        params = dict(lower_mhz=5, upper_mhz=10, branch=1, overlap=2, filter_order=5)
+        result = calculate(params)["result"]
+        self.assertEqual(result["omega_stop"], 1)
+        self.assertAlmostEqual(result["attenuation_db"], 1)
+        self.assertAlmostEqual(attenuation_db(1, result["epsilon2"], 5), 1)
+        self.assertIsNone(result["center_capacitor"]["design_reactive_var"])
+
     def test_third_order_at_twenty_mhz(self):
         result = calculate(DEFAULTS)["result"]
         self.assertEqual(result["count"], 6)

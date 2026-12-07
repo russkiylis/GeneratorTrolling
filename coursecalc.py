@@ -182,7 +182,7 @@ def run_cli(args):
         if args.section == 'bkf':
             params = record.get('bkf')
             if not params:
-                raise ValueError('Для этой строки нет исходных данных ФНЧ третьего порядка. Проверь поле bkf в ведомости.')
+                raise ValueError('Для этой строки нет исходных данных ФНЧ 3-го или 5-го порядка. Проверь поле bkf в ведомости.')
         elif record['type']!=1:
             raise ValueError('Этому варианту задан другой тип ССЧ. Сейчас реализован пассивный интерполяционный.')
         else:

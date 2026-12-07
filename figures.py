@@ -191,20 +191,33 @@ def bkf_filter():
 
 def bkf_nominals(model):
     r = model["result"]
-    d = Drawing(800, 205, "ФНЧ третьего порядка с расчётными значениями элементов")
+    order = model["inputs"].get("filter_order", 3)
+    d = Drawing(800, 205, f"ФНЧ {order}-го порядка с расчётными значениями элементов")
     top, bottom = 80, 173
-    d.line(f"56,{top} 342,{top}")
-    _coil(d, 342, top, 15)
-    d.line(f"462,{top} 744,{top}")
+    outer_c = r["capacitance_pf"]
+    if order == 5:
+        capacitors = [(154, "C₅", outer_c), (400, "C₃", r["center_capacitor"]["capacitance_pf"]),
+                      (646, "C₁", outer_c)]
+        coils = [(277, "L₄"), (523, "L₂")]
+    else:
+        capacitors = [(224, "C₃", outer_c), (581, "C₁", outer_c)]
+        coils = [(402, "L₂")]
+
+    start = 56
+    for center, name in coils:
+        d.line(f"{start},{top} {center-60},{top}")
+        _coil(d, center-60, top, 15)
+        d.label(center, 42, f"{name} = {_label_number(r['inductance_uh'], 5)} мкГн")
+        start = center + 60
+    d.line(f"{start},{top} 744,{top}")
     d.line(f"56,{bottom} 744,{bottom}")
     for x, name in ((56, "Вход"), (744, "Выход")):
         d.label(x, top-24, name)
         for y in (top, bottom):
             d.parts.append(f'<circle cx="{x}" cy="{y}" r="3.7" fill="white"/>')
-    for x, name in ((224, "C₃"), (581, "C₁")):
+    for x, name, capacitance in capacitors:
         _shunt_capacitor(d, x, top, bottom)
-        d.label(x, bottom+23, f"{name} = {_label_number(r['capacitance_pf'], 2)} пФ")
-    d.label(402, 42, f"L₂ = {_label_number(r['inductance_uh'], 5)} мкГн")
+        d.label(x, bottom+23, f"{name} = {_label_number(capacitance, 2)} пФ")
     return d.svg()
 
 
@@ -215,17 +228,18 @@ def bkf_response(model):
     cutoff = r["cutoff_mhz"]
     stop = r["omega_stop"]
     epsilon2 = r["epsilon2"]
+    order = model["inputs"].get("filter_order", 3)
     # Normalized frequency is the common coordinate for the trace and both scales.
     xmax = max(1, stop) * 1.14
     ystep = 5
-    ymax = max(ystep, ystep * ceil(attenuation_db(xmax, epsilon2) / ystep))
+    ymax = max(ystep, ystep * ceil(attenuation_db(xmax, epsilon2, order) / ystep))
     left, right, top, bottom = 107, 797, 50, 235
     def x(omega):
         return left + omega / xmax * (right-left)
     def y(attenuation):
         return top + attenuation / ymax * (bottom-top)
 
-    d = Drawing(825, 345, "АЧХ фильтра Чебышёва третьего порядка. Частота в МГц и в долях частоты среза.")
+    d = Drawing(825, 345, f"АЧХ фильтра Чебышёва {order}-го порядка. Частота в МГц и в долях частоты среза.")
     d.label(left, top-22, "Передача, дБ", 21, align="start")
     for db in range(0, ymax+1, ystep):
         ordinate = y(db)
@@ -260,12 +274,12 @@ def bkf_response(model):
     points = []
     for tick in range(401):
         w = xmax * tick / 400
-        points.append(f"{x(w):.2f},{y(attenuation_db(w, epsilon2)):.2f}")
+        points.append(f"{x(w):.2f},{y(attenuation_db(w, epsilon2, order)):.2f}")
     d.parts.append(f'<polyline points="{" ".join(points)}" stroke-width="2.8"/>')
     for omega in normalized:
-        d.dot(x(omega), y(attenuation_db(omega, epsilon2)))
-    stop_y = y(r["attenuation_db"])
-    d.label(x(stop)-9, stop_y+22, f"−{_label_number(r['attenuation_db'], 2)} дБ", 19, align="end")
+        d.dot(x(omega), y(attenuation_db(omega, epsilon2, order)))
+    stop_attenuation = attenuation_db(stop, epsilon2, order)
+    d.label(x(stop)-9, y(stop_attenuation)+22, f"−{_label_number(stop_attenuation, 2)} дБ", 19, align="end")
     return d.svg()
 
 

@@ -9,12 +9,29 @@ from zipfile import ZipFile
 from docx import Document
 
 from coursecalc import get_model
+from word_section import export_coursework_docx
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class CombinedDocumentTests(unittest.TestCase):
+    def test_combined_word_contains_both_fifth_order_capacitor_calculations(self):
+        variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[1]
+        bank = get_model(dict(variant["bkf"], lower_mhz=5, upper_mhz=30, branch=2,
+                              load_ohm=75, power_w=90.412), "bkf")
+        self.assertEqual(bank["inputs"]["filter_order"], 5)
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "combined.docx"
+            export_coursework_docx({"ssc": get_model(variant["params"]), "bkf": bank}, target)
+            document = Document(target)
+            equations = ["".join(math.itertext()) for math in document.element.xpath(".//m:oMath")]
+            for value in ("32,756", "442,49", "621,98", "1,27208", "0,326", "0,459"):
+                self.assertTrue(any(value in eq for eq in equations), f"В формулах Word отсутствует {value}")
+            for nominal in ("430 пФ", "620 пФ"):
+                self.assertTrue(any(nominal in p.text for p in document.paragraphs), nominal)
+            self.assertEqual(len(document.inline_shapes), 4)
+
     def test_combines_saved_chapters_in_order_and_keeps_native_content(self):
         variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[0]
         synth = get_model(variant["params"], "ssc")
