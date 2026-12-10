@@ -82,7 +82,8 @@ def write_schematics(models, student, target):
             directory.mkdir()
             fields = dict(stamp, code=f"ЛЭТИ.{group}.{stamp['variant']}.{number} Э3")
             parts = build_parts(unit, models[unit])
-            write_cad(unit, directory, {item['ref']: item['value'] for item in parts}, fields, templates[unit])
+            write_cad(unit, directory, {item['ref']: item['value'] for item in parts}, fields,
+                      templates[unit], designations={item['ref']: item['name'] for item in parts})
             write_parts(unit, directory, parts, fields)
             for filename in (short + '.pdf', short + ' — перечень элементов.pdf'):
                 writer.append(directory / filename)

@@ -159,7 +159,7 @@ def main(args):
         "ok_calc.py", "ok_report.py", "assets/ok_fet.png", "assets/ok_phase.png", "assets/ok_stage.png",
         "assets/ok_stage_match2.png", "assets/rpu_structure.png",
         "note_cover.py", "note_text.py", "note_contents.py",
-        "schematics.py", "schematic_cad.py", "schematic_parts.py",
+        "schematics.py", "schematic_cad.py", "schematic_parts.py", "parts_passive.py", "parts_wound.py",
         "assets/schematics/fonts/LETIDraftA-Italic.ttf", "assets/schematics/fonts/LETIDraftA-Regular.ttf",
         "assets/schematics/fonts/LICENSE", "assets/schematics/fonts/README.md",
         "assets/schematics/cad/portrait.kicad_wks", "assets/schematics/cad/drawing-fonts.kicad_inc",

@@ -19,6 +19,7 @@ CAD = ASSETS / "cad"
 UNITS = {"ag": "АГ", "ok": "ОК"}
 SLOT = re.compile(r"@@([A-Z0-9_]+)@@")
 REF = re.compile(r"(?:C|L|R|TW|VT|X|ZQ)[0-9]+")
+VALUE_PROPERTY = re.compile(r'\(property\s+"Value"\s+"@@([A-Z0-9]+)@@"\s*(\(at [^()]+\))')
 PDF_FONT = "LETI-Draft-A-Italic"
 
 
@@ -28,7 +29,7 @@ def _drawing_font():
     return PDF_FONT
 
 
-def _native_project(unit, directory, parts, stamp, template):
+def _native_project(unit, directory, parts, stamp, template, designations):
     name = UNITS[unit]
     schematic = (CAD / f"{template}.kicad_sch.in").read_text(encoding="utf-8")
     references = {key for key in SLOT.findall(schematic) if REF.fullmatch(key)}
@@ -37,6 +38,17 @@ def _native_project(unit, directory, parts, stamp, template):
                          ", ".join(sorted(references.symmetric_difference(parts))))
 
     values = dict(parts)
+    if designations is not None:
+        if designations.keys() != references or {ref for ref, _ in VALUE_PROPERTY.findall(schematic)} != references:
+            raise ValueError("Наименования должны быть назначены всем позициям Э3.")
+        # Put the purchasable part or winding specification in a hidden KiCad field.
+        # Leave Value numeric so the original schematic remains readable and editable.
+        def add_designation(match):
+            ref, at = match.groups()
+            return (f'(property "Наименование" "@@NAME_{ref}@@" {at} '
+                    f'(hide yes) (effects (font (size 1.27 1.27))))\n' + match[0])
+        schematic = VALUE_PROPERTY.sub(add_designation, schematic)
+        values.update({f"NAME_{ref}": value for ref, value in designations.items()})
     values.update(CODE=stamp["code"], STUDENT=stamp["student"], TEACHER=stamp["teacher"])
     if unit == "ag":
         values["SUPPLY"] = stamp["supply_label"]
@@ -103,11 +115,11 @@ def _print_sheet(unit, directory, stamp, template):
         writer.write(target)
 
 
-def write_cad(unit, directory, parts, stamp, template=None):
+def write_cad(unit, directory, parts, stamp, template=None, *, designations=None):
     """Create one Э3. parts maps actual reference designators to formatted values."""
     if unit not in UNITS:
         raise ValueError("Нет шаблона Э3 для выбранного узла.")
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    _native_project(unit, directory, parts, stamp, template or unit)
+    _native_project(unit, directory, parts, stamp, template or unit, designations)
     _print_sheet(unit, directory, stamp, template or unit)

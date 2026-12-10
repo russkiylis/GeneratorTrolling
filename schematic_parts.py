@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
+from parts_passive import passive_designation
+from parts_wound import wound_designation
 from ssc import _format
 
 
@@ -31,8 +33,13 @@ def build_parts(unit, model):
     inputs, result = model["inputs"], model["result"]
     parts = []
 
-    def add(refs, name, value):
+    def add(refs, number_or_value, unit_symbol=None):
+        value = _qty(number_or_value, unit_symbol) if unit_symbol else number_or_value
         for ref in refs.split():
+            if ref.startswith(("C", "R")):
+                name = passive_designation(unit, model, ref, number_or_value, unit_symbol)
+            else:
+                name = wound_designation(unit, ref, model, value)
             parts.append(dict(ref=ref, name=name, value=value))
 
     if unit == "ag":
@@ -46,33 +53,33 @@ def build_parts(unit, model):
             coils = ("lk_uh", "l0_uh")
             last_resistor = "r4_ohm"
         for i, key in enumerate(caps, 1):
-            add(f"C{i}", "Конденсатор", _qty(selected[key], "нФ"))
+            add(f"C{i}", selected[key], "нФ")
         for i, key in enumerate(coils, 1):
-            add(f"L{i}", "Катушка индуктивности", _qty(selected[key], "мкГн"))
+            add(f"L{i}", selected[key], "мкГн")
         for i, key in enumerate(("r1_ohm", "r2_ohm", "re_ohm", last_resistor), 1):
-            add(f"R{i}", "Резистор", _qty(selected[key], "Ом"))
-        add("VT1", "Транзистор", inputs["transistor"])
-        add("ZQ1", "Кварцевый резонатор", _qty(inputs["quartz_khz"], "кГц"))
-        add("X1", "Соединитель", "3 контакта")
+            add(f"R{i}", selected[key], "Ом")
+        add("VT1", inputs["transistor"])
+        add("ZQ1", inputs["quartz_khz"], "кГц")
+        add("X1", "3 контакта")
     elif unit == "ok":
         if inputs["transistor"] == "2Т950Б":
             caps = (("C1 C2", "ckor_nom_pf", "пФ"), ("C3 C4", "cbal_nom_pf", "пФ"),
                     ("C5", "cbb_nf", "нФ"), ("C6", "cbk_nf", "нФ"), ("C7 C8", "cr_nf", "нФ"))
-            add("L1 L2", "Катушка индуктивности", _qty(result["lbal_nom_nh"], "нГн"))
-            add("L3 L4", "Дроссель", _qty(result["lrb_uh"], "мкГн"))
-            add("L5 L6", "Дроссель", _qty(result["lrk_uh"], "мкГн"))
+            add("L1 L2", result["lbal_nom_nh"], "нГн")
+            add("L3 L4", result["lrb_uh"], "мкГн")
+            add("L5 L6", result["lrk_uh"], "мкГн")
         else:
             caps = (("C1 C2", "cr1_nf", "нФ"), ("C3 C4", "c0_nom_pf", "пФ"),
                     ("C5 C6 C7", "cbl_nf", "нФ"), ("C8 C9", "cr2_nf", "нФ"))
-            add("L1 L2 L3 L4", "Обмотка фазового контура", _qty(result["l_nom_nh"], "нГн"))
-            add("L5 L6", "Дроссель", _qty(result["lr2_uh"], "мкГн"))
+            add("L1 L2 L3 L4", result["l_nom_nh"], "нГн")
+            add("L5 L6", result["lr2_uh"], "мкГн")
         for refs, key, measure in caps:
-            add(refs, "Конденсатор", _qty(result[key], measure))
-        add("R1 R2", "Резистор", _qty(result["rbal_ohm"], "Ом"))
-        add("VT1 VT2", "Транзистор", inputs["transistor"])
-        add("TW1", "ТДЛ, кабель", f'{result["cable2"]}, {_qty(result["w2_ohm"], "Ом")}')
-        add("TW2", "ТДЛ, кабель", f'{result["cable1"]}, {_qty(inputs["w1_ohm"], "Ом")}')
-        add("X1 X2 X3", "Соединитель", "2 контакта")
+            add(refs, result[key], measure)
+        add("R1 R2", result["rbal_ohm"], "Ом")
+        add("VT1 VT2", inputs["transistor"])
+        add("TW1", f'{result["cable2"]}, {_qty(result["w2_ohm"], "Ом")}')
+        add("TW2", f'{result["cable1"]}, {_qty(inputs["w1_ohm"], "Ом")}')
+        add("X1 X2 X3", "2 контакта")
     else:
         raise ValueError("Перечень поддерживает АГ и ОК.")
     return parts
@@ -83,7 +90,7 @@ def _parts_rows(parts):
     for part in parts:
         ref = part["ref"]
         prefix = re.fullmatch(r"([A-Z]+)\d+", ref).group(1)
-        key = part["name"] + " " + part["value"]
+        key = part["name"]
         by_group[prefix].setdefault(key, []).append(ref)
     rows = []
     for prefix, title in _GROUPS.items():

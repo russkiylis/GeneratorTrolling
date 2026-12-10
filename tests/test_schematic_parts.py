@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,7 +34,43 @@ class SchematicPartsTests(unittest.TestCase):
         self.assertEqual(by_ref["TW2"]["value"], result["cable1"] + ", 9,4 Ом")
         self.assertEqual(by_ref["R2"]["value"], "18,8 Ом")
         self.assertEqual(by_ref["L1"]["value"], f"{result['l_nom_nh']:g} нГн")
-        self.assertIn(("L1-L4", "Обмотка фазового контура " + by_ref["L1"]["value"], "4", ""), _parts_rows(parts))
+        self.assertIn(("L1-L4", by_ref["L1"]["name"], "4", ""), _parts_rows(parts))
+        self.assertIn(by_ref["L1"]["value"], by_ref["L1"]["name"])
+
+    def test_both_catalog_profiles_have_a_designation_per_symbol(self):
+        from coursecalc import get_schematic_models
+        path = Path(__file__).resolve().parents[1] / "Варианты.example.json"
+        for row in json.loads(path.read_text(encoding="utf-8"))[-2:]:
+            sections = {k: row["params" if k == "ssc" else k] for k in ("ag", "ok", "ssc", "bkf")}
+            models = get_schematic_models(sections)
+            for unit in ("ag", "ok"):
+                parts = build_parts(unit, models[unit])
+                rows = _parts_rows(parts)
+                for p in parts:
+                    with self.subTest(profile=row["variant"], unit=unit, ref=p["ref"]):
+                        self.assertTrue(p["name"].strip())
+                        self.assertNotIn(p["name"], ("Конденсатор " + p["value"], "Резистор " + p["value"],
+                                                     "Катушка индуктивности " + p["value"],
+                                                     "Дроссель " + p["value"], "Соединитель " + p["value"]))
+                        self.assertIn(p["name"], [name for refs, name, qty, remark in rows if refs])
+                self.assertEqual(sum(int(qty) for _, _, qty, _ in rows if qty), len(parts))
+
+    def test_catalog_numbers_follow_manual_values_and_circuit_roles(self):
+        model = calculate(dict(transistor="КТ337", quartz_khz=750, lk_uh=27, cc_nf=123.456))
+        parts = {p["ref"]: p for p in build_parts("ag", model)}
+        self.assertIn("8250-270K-RC", parts["L1"]["name"])
+        self.assertIn("123,456 нФ", parts["C6"]["name"])
+        self.assertIn("подбора", parts["C6"]["name"])
+        for device, expected_series, expected_resistor in (
+            ("2Т950Б", "К10-79", "9,4 Ом"), ("BLF177", "К10-67б", "19 Ом"),
+        ):
+            with self.subTest(device=device):
+                r = calc_ok(dict(transistor=device))
+                parts = {p["ref"]: p for p in build_parts("ok", dict(inputs=r["inputs"], result=r))}
+                self.assertIn(expected_series, parts["C8"]["name"])
+                self.assertIn(expected_resistor, parts["R1"]["name"])
+                self.assertIn("на заказ", parts["R1"]["name"])
+                self.assertNotEqual(parts["TW1"]["name"], parts["TW2"]["name"])
 
     def test_remark_column_is_empty_for_both_parts_lists(self):
         oscillator = calculate(dict(transistor="КТ337", quartz_khz=750))

@@ -12,6 +12,7 @@ from pypdf import PdfReader
 
 from coursecalc import get_schematic_models
 from schematics import write_schematics
+from schematic_parts import build_parts
 
 
 class SchematicExportTests(unittest.TestCase):
@@ -41,6 +42,11 @@ class SchematicExportTests(unittest.TestCase):
                     for token in (value, base + ' Э3', self.student['name']):
                         self.assertIn(token, drawing)
                     self.assertNotIn('@@', drawing)
+                    key = 'ag' if unit == 'АГ' else 'ok'
+                    actual_parts = build_parts(key, models[key])
+                    self.assertGreaterEqual(drawing.count('(property "Наименование"'), len(actual_parts))
+                    for part in actual_parts:
+                        self.assertIn(part['name'], drawing)
                     self.assertIn(base + ' Э3', merged.pages[2 * index].extract_text())
                     printed_parts = merged.pages[2 * index + 1].extract_text()
                     docx_data = archive.read(f'{unit}/{unit} — перечень элементов.docx')
