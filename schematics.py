@@ -18,14 +18,29 @@ def check_profile(models):
     ok = models['ok']['inputs']
     ssc = models['ssc']['inputs']
     bkf = models['bkf']['inputs']
-    if (ag['transistor'] != 'КТ337' or ok['transistor'] != 'BLF177'
-            or (bkf['filter_order'], bkf['branch']) != (3, 6)):
-        raise ValueError('Этот комплект подготовлен для ОКГ типа 2 на КТ337, двух BLF177, '
-                         'пассивного интерполяционного ССЧ и ФНЧ № 6 третьего порядка.')
+    profile = (ag.get('oscillator_type', 2), ag['transistor'], ok['transistor'],
+               bkf['filter_order'], bkf['branch'])
+    templates = {
+        (2, 'КТ337', 'BLF177', 3, 6): {'ag': 'ag', 'ok': 'ok'},
+        (3, 'КТ337', '2Т950Б', 3, 3): {'ag': 'ag3', 'ok': 'ok_bjt'},
+    }
+    if profile not in templates:
+        raise ValueError('Чертежи доступны для ОКГ типа 2 с BLF177 и ФНЧ № 6 или '
+                         'ОКГ типа 3 с 2Т950Б и ФНЧ № 3. В обоих случаях КТ337 и ФНЧ третьего порядка.')
+    if profile[0] == 3:
+        if models['ok']['result']['rkor_nom_ohm'] is not None:
+            raise ValueError('Выбранный диапазон требует дополнительной цепи коррекции в базе. '
+                             'Для этой цепи отдельный чертёж пока не подготовлен.')
+        tank = models['ag']['result']
+        if not tank['r3_omissible']:
+            raise ValueError('При выбранном делителе требуется проверить нагрузку контура. '
+                             'Чертёж рассчитан на высокоомный делитель без дополнительного резистора.')
     if ag['quartz_khz'] != ssc['quartz_khz']:
         raise ValueError('Укажи одинаковую частоту кварца в АГ и ССЧ.')
     if any(ok[f] != ssc[f] or ok[f] != bkf[f] for f in ('lower_mhz', 'upper_mhz')):
         raise ValueError('Границы диапазона ОК, ССЧ и БКФ должны совпадать.')
+
+    return templates[profile]
 
 
 def _stamp_fields(student):
@@ -46,7 +61,7 @@ def _stamp_fields(student):
 
 def write_schematics(models, student, target):
     """Собрать независимый ZIP из пересчитанных моделей. Публиковать только готовый файл."""
-    check_profile(models)
+    templates = check_profile(models)
     from schematic_cad import write_cad
     from schematic_parts import build_parts, write_parts
 
@@ -67,7 +82,7 @@ def write_schematics(models, student, target):
             directory.mkdir()
             fields = dict(stamp, code=f"ЛЭТИ.{group}.{stamp['variant']}.{number} Э3")
             parts = build_parts(unit, models[unit])
-            write_cad(unit, directory, {item['ref']: item['value'] for item in parts}, fields)
+            write_cad(unit, directory, {item['ref']: item['value'] for item in parts}, fields, templates[unit])
             write_parts(unit, directory, parts, fields)
             for filename in (short + '.pdf', short + ' — перечень элементов.pdf'):
                 writer.append(directory / filename)

@@ -1,4 +1,4 @@
-"""ОКГ с кварцевым резонатором в цепи обратной связи (тип 2)."""
+"""Опорные автогенераторы с кварцем в обратной связи (тип 2) и в контуре (тип 3)."""
 
 import math
 from decimal import Decimal
@@ -51,12 +51,19 @@ NOMINAL_LABELS = {
     "re_ohm": "Rэ", "r1_ohm": "R₁", "r2_ohm": "R₂", "ce_nf": "Cэ", "cb2_nf": "Cбл2",
     "cc_nf": "Cсв", "cb1_nf": "Cбл1",
 }
+TANK_DEFAULTS = {key: value for key, value in DEFAULTS.items() if key not in ("tap_ratio", "q")}
+TANK_DEFAULTS.update(transistor="КТ337", quartz_khz=3000, re_factor=88, load_ohm=500)
+TANK_NOMINAL_LABELS = {
+    "r0_ohm": "R₀", "c1_nf": "C₁", "c2_nf": "C₂", "lk_uh": "Lк",
+    "re_ohm": "Rэ", "ldr_uh": "Lдр", "r2_ohm": "R₂", "r1_ohm": "R₁",
+    "ce_nf": "Cэ", "cr_nf": "Cр", "cb_nf": "Cбл", "cc_nf": "Cсв",
+}
 _FIELD_LABELS = {
     "quartz_khz": "Частота кварца, кГц", "theta_deg": "Угол отсечки θ, °",
     "peak_ma": "Амплитуда импульса iкm, мА", "ft_mhz": "Граничная частота fт, МГц",
     "tap_ratio": "Отношение R′эк/Rкв", "q": "Добротность Qк", "ek_v": "Напряжение Eк, В",
     "re_factor": "Коэффициент при выборе Rэ", "divider_factor": "Отношение Iдел/Iб0",
-    "load_ohm": "Сопротивление нагрузки Rн, Ом", **NOMINAL_LABELS,
+    "load_ohm": "Сопротивление нагрузки Rн, Ом", **NOMINAL_LABELS, **TANK_NOMINAL_LABELS,
 }
 
 
@@ -64,6 +71,8 @@ def options():
     """Справочники и начальные настройки для формы АГ."""
     return {
         "transistors": TRANSISTORS, "quartz": {str(k): v for k, v in QUARTZ.items()},
+        "defaults_by_type": {2: DEFAULTS.copy(), 3: TANK_DEFAULTS.copy()},
+        "nominal_labels_by_type": {2: NOMINAL_LABELS.copy(), 3: TANK_NOMINAL_LABELS.copy()},
         "defaults": DEFAULTS.copy(), "nominal_series": {k: list(E24) for k in ("r", "c", "l")},
     }
 
@@ -83,16 +92,22 @@ def _number(raw, key, default=None):
 
 
 def _parameters(params):
-    if not isinstance(params, dict) or set(params) - DEFAULTS.keys() - NOMINAL_LABELS.keys():
-        raise ValueError("Проверь названия полей расчёта ОКГ типа 2.")
-    transistor = params.get("transistor", DEFAULTS["transistor"])
+    if not isinstance(params, dict) or str(params.get("oscillator_type", 2)) not in ("2", "3"):
+        raise ValueError("Поддерживаются ОКГ типов 2 и 3.")
+    topology = int(params.get("oscillator_type", 2))
+    defaults, labels = (TANK_DEFAULTS, TANK_NOMINAL_LABELS) if topology == 3 else (DEFAULTS, NOMINAL_LABELS)
+    if set(params) - {"oscillator_type"} - defaults.keys() - labels.keys():
+        raise ValueError(f"Проверь названия полей расчёта ОКГ типа {topology}.")
+    transistor = params.get("transistor", defaults["transistor"])
     if not isinstance(transistor, str) or transistor.strip().upper() not in TRANSISTORS:
         raise ValueError("Выбери транзистор из таблицы 1.1 пособия.")
     values = {"transistor": transistor.strip().upper()}
-    for key, default in DEFAULTS.items():
+    if topology == 3:
+        values["oscillator_type"] = topology
+    for key, default in defaults.items():
         if key != "transistor":
             values[key] = _number(params.get(key), key, default)
-    for key in NOMINAL_LABELS:
+    for key in labels:
         if key in params:
             values[key] = _number(params[key], key)
     if values["quartz_khz"] not in QUARTZ:
@@ -102,14 +117,14 @@ def _parameters(params):
         raise ValueError(f"Eк превышает допустимое напряжение {device['uc_limit_v']} В для {values['transistor']}.")
     if values["ft_mhz"] is None:
         # В принятом примере с КТ324 взята верхняя граница табличного диапазона.
-        bound = "ft_max_mhz" if values["transistor"] == "КТ324" else "ft_min_mhz"
+        bound = "ft_max_mhz" if topology == 3 or values["transistor"] == "КТ324" else "ft_min_mhz"
         values["ft_mhz"] = device[bound]
     for key, low, high in (
         ("theta_deg", 80, 100), ("q", 50, 100), ("tap_ratio", 1 / 5, 1 / 3),
         ("re_factor", 50, 100), ("divider_factor", 5, 10),
         ("ft_mhz", device["ft_min_mhz"], device["ft_max_mhz"]),
     ):
-        if not low <= values[key] <= high:
+        if key in values and not low <= values[key] <= high:
             bounds = "от 1/5 до 1/3" if key == "tap_ratio" else f"от {low:g} до {high:g}"
             raise ValueError(f"Поле «{_FIELD_LABELS[key]}» должно быть {bounds}.")
     return values
@@ -125,6 +140,35 @@ def _select_nominal(key, value, strict_lower):
     if strict_lower:
         return float(next(n for n in candidates if n > size))
     return float(min(candidates, key=lambda n: abs(n - size)))
+
+
+def _pulse_coefficients(theta_deg):
+    theta = math.radians(theta_deg)
+    sine, cosine = math.sin(theta), math.cos(theta)
+    if theta_deg == 90:
+        alpha0, alpha1 = 1 / math.pi, 0.5
+    else:
+        denominator = math.pi * (1 - cosine)
+        alpha0 = round((sine - theta * cosine) / denominator, 3)
+        alpha1 = round((theta - sine * cosine) / denominator, 3)
+    return alpha0, alpha1
+
+
+def _transistor_stage(v, device, alpha0, alpha1):
+    rb, beta = device["rb_ohm"], device["beta0"]
+    frequency_hz = v["quartz_khz"] * 1000
+    theta = math.radians(v["theta_deg"])
+    cosine = math.cos(theta)
+    peak = v["peak_ma"] / 1000
+    ic1 = peak * alpha1
+    s0 = 15 * peak * beta / (15 * peak * rb + beta)
+    fs_mhz = v["ft_mhz"] / (s0 * rb)
+    phi = -math.atan((frequency_hz / 1e6) / fs_mhz)
+    s10 = s0 * alpha1 * (1 - cosine)
+    s1 = s10 * math.cos(phi)
+    ub = ic1 / s1
+    return dict(alpha0=alpha0, alpha1=alpha1, s0=s0, fs_mhz=fs_mhz, phi_deg=math.degrees(phi),
+                s10=s10, s1=s1, ic1_ma=ic1 * 1000, ub_v=ub)
 
 
 def _model(v):
@@ -149,18 +193,11 @@ def _model(v):
         chosen[key] = selected
         return selected
 
-    rq, rb, beta = crystal["rq_ohm"], device["rb_ohm"], device["beta0"]
+    rq, beta = crystal["rq_ohm"], device["beta0"]
     frequency_hz = v["quartz_khz"] * 1000
     omega = math.tau * frequency_hz
     # 1.1. Для 80° коэффициенты разложения у Руденко даны с тремя знаками.
-    theta = math.radians(v["theta_deg"])
-    sine, cosine = math.sin(theta), math.cos(theta)
-    if v["theta_deg"] == 90:
-        alpha0, alpha1 = 1 / math.pi, 0.5
-    else:
-        denominator = math.pi * (1 - cosine)
-        alpha0 = round((sine - theta * cosine) / denominator, 3)
-        alpha1 = round((theta - sine * cosine) / denominator, 3)
+    alpha0, alpha1 = _pulse_coefficients(v["theta_deg"])
     quartz_current = math.sqrt(2 * POWER_MW / 1000 / rq)
     peak_limit_ma = 1000 * quartz_current / alpha1
     if v["peak_ma"] is None:
@@ -169,16 +206,11 @@ def _model(v):
         v["peak_ma"] = max(step, round(0.7 * peak_limit_ma / step) * step)
     if v["peak_ma"] >= peak_limit_ma:
         raise ValueError(f"При выбранном кварце и угле iкm должен быть строго меньше {peak_limit_ma:.6g} мА.")
+    result.update(_transistor_stage(v, device, alpha0, alpha1), peak_limit_ma=peak_limit_ma)
     peak = v["peak_ma"] / 1000
     ic1 = peak * alpha1
-    s0 = 15 * peak * beta / (15 * peak * rb + beta)
-    fs_mhz = v["ft_mhz"] / (s0 * rb)
-    phi = -math.atan((frequency_hz / 1e6) / fs_mhz)
-    s10 = s0 * alpha1 * (1 - cosine)
-    s1 = s10 * math.cos(phi)
-    ub = ic1 / s1
-    result.update(alpha0=alpha0, alpha1=alpha1, peak_limit_ma=peak_limit_ma, s0=s0,
-                  fs_mhz=fs_mhz, phi_deg=math.degrees(phi), s10=s10, s1=s1, ic1_ma=ic1 * 1000, ub_v=ub)
+    s0, s10, ub = result["s0"], result["s10"], result["ub_v"]
+    cosine = math.cos(math.radians(v["theta_deg"]))
 
     # 1.2. Для Rэм используется выбранный номинал R4. Геометрию делителя
     # рассчитываем с исходным K, оба номинала ёмкостей выбираем затем.
@@ -253,7 +285,11 @@ def calculate(params):
     from ag_report import build_report
     inputs = _parameters(params)
     try:
-        result = _model(inputs)
+        if inputs.get("oscillator_type") == 3:
+            from ag_tank import tank_model
+            result = tank_model(inputs)
+        else:
+            result = _model(inputs)
         blocks = build_report(inputs, result)
     except (ArithmeticError, StopIteration):
         raise ValueError("Введённые значения выходят за числовой диапазон расчёта АГ.") from None

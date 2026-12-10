@@ -133,6 +133,50 @@ class OutputStageTests(unittest.TestCase):
             with self.subTest(params=params), self.assertRaisesRegex(ValueError, msg):
                 calc_ok(params)
 
+    def test_bipolar_output_and_input_for_given_transistor(self):
+        model = get_model(default_inputs("2Т950Б"), "ok")
+        data = model["result"]
+        expected = {
+            "ec_v": 32.5, "sgr": 1, "pd_allow_w": 57.14285714, "im_pre_a": 11.33809256,
+            "r_pre_ohm": 3.7328867, "im_a": 5.70175439, "i1_a": 2.85087719,
+            "p1_w": 38.19925362, "pair_w": 76.39850723, "eta_pct": 64.76090119,
+            "ri_ohm": 8.03812844, "rin_ohm": 4.7, "lm_nh": 14.30070581,
+            "q_in": 1, "ckor_pf": 851.30542496, "uin_v": 14.15584474,
+            "pin_w": 10.658933, "kp": 3.58377838,
+        }
+        for key, value in expected.items():
+            with self.subTest(key=key):
+                self.assertAlmostEqual(data[key], value, places=6)
+        self.assertEqual(data["w2_ohm"], 2 * data["rin_ohm"])
+        self.assertEqual(data["arm_from_feeder_ohm"], 75 / 8)
+        self.assertAlmostEqual(data["pair_w"] / data["pin_pair_w"], data["kp"])
+        self.assertEqual([data[key] for key in ("ckor_nom_pf", "lbal_nom_nh", "cbal_nom_pf",
+                                               "lrk_uh", "lrb_uh", "cr_nf", "cbk_nf", "cbb_nf")],
+                         [820, 36, 430, 47, 47, 470, 2.2, 2.2])
+        self.assertEqual([b["key"] for b in model["blocks"] if b["type"] == "figure"],
+                         ["ok_bjt", "ok_bjt_input", "ok_bjt_stage"])
+        self.assertNotIn("затвор", " ".join(b["text"] for b in model["blocks"]).lower())
+        self.assertFalse(data["warnings"])
+        json.dumps(model, allow_nan=False)
+
+    def test_bipolar_lower_band_and_admissible_lines(self):
+        threshold = options()["uncorrected_min_mhz"]["2Т950Б"]
+        self.assertEqual(threshold, 120 / 55)
+        for lower, needs_r in ((2, True), (threshold, False), (2.5, False)):
+            with self.subTest(lower=lower):
+                model = get_model(dict(default_inputs("2Т950Б"), lower_mhz=lower), "ok")
+                r = model["result"]
+                self.assertEqual(r["rkor_nom_ohm"] is not None, needs_r)
+                self.assertEqual(r["crb_nf"] is not None, needs_r)
+                if needs_r:
+                    self.assertAlmostEqual(r["rkor_ohm"], 135.789709, places=5)
+                keys = [b["key"] for b in model["blocks"] if b["type"] == "figure"]
+                self.assertEqual("ok_bjt_input_r" in keys, needs_r)
+        for invalid, cause in (({"w1_ohm": 6.3}, "60 %"), ({"w2_ohm": 18.8}, "2,5"),
+                               ({"w2_ohm": 10}, "волновое сопротивление")):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, cause):
+                calc_ok(dict(transistor="2Т950Б", **invalid))
+
     def test_options_are_independent_and_complete(self):
         config = options()
         defaults = config["defaults_by_transistor"]
@@ -140,7 +184,10 @@ class OutputStageTests(unittest.TestCase):
             self.assertEqual(defaults[name], default_inputs(name))
             self.assertEqual(calc_ok(defaults[name])["inputs"], default_inputs(name))
             self.assertIn(defaults[name]["w1_ohm"], config["lines_ohm"])
-            self.assertIn(defaults[name]["ripple_db"], config["ripples_db"])
+            if "w2_ohm" in defaults[name]:
+                self.assertIn(defaults[name]["w2_ohm"], config["lines_ohm"])
+            else:
+                self.assertIn(defaults[name]["ripple_db"], config["ripples_db"])
         defaults["BLF177"]["case_c"] = 75
         self.assertEqual(default_inputs("BLF177")["case_c"], 60)
 

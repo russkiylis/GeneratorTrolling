@@ -1,4 +1,4 @@
-"""Двухтактный ОК. Задан полевой транзистор, ищется мощность одного каскада."""
+"""Двухтактный ОК. Задан транзистор, ищется мощность одного каскада."""
 
 import math
 from decimal import Decimal, ROUND_HALF_UP
@@ -9,6 +9,11 @@ from bkf import E24, _nearest_e24
 # Учебные Cзи/Cси/Cзс — столбцы приложения 2. Для BLF177 те же числа
 # в паспорте названы Cis/Cos/Crs. Для SD3931 воспроизводим § 2.1 Струлёва.
 _DEVICES = {
+    # Прил. 1, с. 79. Для rб в таблице прочерк; в учебном расчёте принимаем
+    # 0,5 Ом, как у Поселенина и Руденко для строки с таким же пропуском.
+    "2Т950Б": dict(ec_v=65 / 2, umax_v=65, i0max_a=7, ft_mhz=120, beta0=55,
+                   le_nh=2.1, lb_nh=2.3, lk_nh=4, ck_pf=165, rb_ohm=0.5,
+                   ron_ohm=1, sgr_ref=None, rth=1.75, tj_c=200),
     "BLF177": dict(ec_v=50, s=6.2, sgr_ref=None, ron_ohm=0.2, ci_pf=480,
                    co_pf=190, cr_pf=14, tj_c=200, rth=0.8, imax_a=16,
                    umax_v=125, ugmax_v=20, threshold_min_v=2, threshold_max_v=4.5),
@@ -17,6 +22,8 @@ _DEVICES = {
                    umax_v=250, ugmax_v=20, threshold_min_v=1.5, threshold_max_v=4),
 }
 _PROFILES = {
+    "2Т950Б": dict(lower_mhz=2.5, upper_mhz=40, case_c=60, w1_ohm=9.4,
+                   w2_ohm=9.4, load_ohm=75),
     "BLF177": dict(lower_mhz=2.5, upper_mhz=20, case_c=60, w1_ohm=6.3,
                    ripple_db=0.25, li0_nh=1, load_ohm=50),
     "SD3931": dict(lower_mhz=1.5, upper_mhz=20, case_c=70, w1_ohm=37.5,
@@ -38,12 +45,12 @@ _PHASE = {0.1: (0.416, 0.710), 0.25: (0.548, 0.844),
 _LABELS = {"lower_mhz": "нижняя частота", "upper_mhz": "верхняя частота",
            "case_c": "температура корпуса", "w1_ohm": "сопротивление выходной линии",
            "ripple_db": "неравномерность входной цепи", "li0_nh": "внутренняя индуктивность истока",
-           "load_ohm": "сопротивление фидера"}
+           "w2_ohm": "сопротивление входной линии", "load_ohm": "сопротивление фидера"}
 
 
 def default_inputs(transistor="BLF177"):
     if not isinstance(transistor, str) or transistor.strip().upper() not in _DEVICES:
-        raise ValueError("Для этого транзистора нет расчёта ОК. Поддерживаются BLF177 и SD3931.")
+        raise ValueError("Для этого транзистора нет расчёта ОК. Поддерживаются BLF177, SD3931 и 2Т950Б.")
     name = transistor.strip().upper()
     return {"transistor": name, **_PROFILES[name]}
 
@@ -51,6 +58,7 @@ def default_inputs(transistor="BLF177"):
 def options():
     return {"defaults": default_inputs(), "transistors": list(_DEVICES),
             "defaults_by_transistor": {name: default_inputs(name) for name in _DEVICES},
+            "uncorrected_min_mhz": {name: d["ft_mhz"] / d["beta0"] for name, d in _DEVICES.items() if "beta0" in d},
             "ripples_db": list(_PHASE), "lines_ohm": list(_LINES)}
 
 
@@ -64,7 +72,7 @@ def _inputs(params):
         raise ValueError("Исходные данные для ОК должны быть объектом.")
     values = default_inputs(params.get("transistor", "BLF177"))
     if params.keys() - values.keys():
-        raise ValueError("Этот расчёт ОК определяет мощность при заданном полевом транзисторе. Проверь поля задания.")
+        raise ValueError("Этот расчёт ОК определяет мощность при заданном транзисторе. Проверь поля задания.")
     for key, raw in params.items():
         if key == "transistor":
             continue
@@ -79,10 +87,12 @@ def _inputs(params):
         raise ValueError("Верхняя частота диапазона должна быть больше нижней.")
     if not 60 <= values["case_c"] <= 80:
         raise ValueError("Температуру корпуса выбирают в пределах 60–80 °C.")
-    if not 1 <= values["li0_nh"] <= 2:
+    if "li0_nh" in values and not 1 <= values["li0_nh"] <= 2:
         raise ValueError("Внутренняя индуктивность истока должна быть от 1 до 2 нГн.")
-    if values["ripple_db"] not in _PHASE:
+    if "ripple_db" in values and values["ripple_db"] not in _PHASE:
         raise ValueError("Выбери неравномерность из таблицы фазового контура: 0,1, 0,25, 0,5 или 1 дБ.")
+    if "w2_ohm" in values and values["w2_ohm"] not in _LINES:
+        raise ValueError("Для балласта выбери волновое сопротивление входной линии из приложения 3.")
     if values["w1_ohm"] not in _LINES:
         raise ValueError("Для нагрузки плеча требуется волновое сопротивление кабеля из приложения 3.")
     return values
@@ -106,7 +116,8 @@ def _output(v, d):
     pd_allow = (0.8 * d["tj_c"] - v["case_c"]) / d["rth"]
     im_heat = 0.137 * ec * sgr * (math.sqrt(1 + 214 * pd_allow / (sgr * ec**2)) - 1)
     # Для BLF177 предел постоянного тока принят как консервативный потолок пика.
-    im_pre = min(im_heat, d["imax_a"])
+    peak_limit = math.pi * d["i0max_a"] if "i0max_a" in d else d["imax_a"]
+    im_pre = min(im_heat, peak_limit)
     u0_pre = im_pre / sgr
     uc_pre = ec - u0_pre
     i1_pre = 0.5 * im_pre
@@ -121,7 +132,7 @@ def _output(v, d):
     p1, p0 = i1 * uc / 2, i0 * ec
     eta = 100 * p1 / p0
     if ec + uc > d["umax_v"] or p0 - p1 > pd_allow:
-        raise ValueError("При выбранной нагрузке превышен предел по напряжению или мощности стока.")
+        raise ValueError("При выбранной нагрузке превышен предел по напряжению или рассеиваемой мощности транзистора.")
     if eta <= 60:
         raise ValueError(f"КПД при выбранной нагрузке равен {eta:.2f} %. Требуется больше 60 %.")
     # W в таблице указано с точностью 0,1 Ом: 50/(2·2²) = 6,25 ≈ 6,3 Ом.
@@ -228,14 +239,83 @@ def _decoupling(v, w2):
                 cbl_nf=_decoupling_nominal(cbl_min, cbl_pref))
 
 
+def _bjt_input(v, d, output):
+    # Лист «Расчет УМ на БТ на Pmax», C41–C65. Подбираем обе монтажные
+    # индуктивности по условиям C40: Qвх = 1, 2rвх = W выбранной линии.
+    wt, wv = math.tau * d["ft_mhz"], math.tau * v["upper_mhz"]  # Мрад/с
+    w2 = v["w2_ohm"]
+    xc = 1e6 / (wv * d["ck_pf"])
+    if v["w1_ohm"] >= xc:
+        raise ValueError("Сопротивление нагрузки плеча должно быть меньше сопротивления коллекторной ёмкости.")
+    f_beta = d["ft_mhz"] / d["beta0"]
+    if v["upper_mhz"] <= f_beta:
+        raise ValueError("Верхняя частота должна превышать граничную частоту транзистора по току.")
+    ri = 1e6 / (wt * d["ck_pf"])
+    kn = 1 / (1 + v["w1_ohm"] / (2 * ri))
+    rin = w2 / 2
+    lin = 1000 * rin / wv
+    lm = lin - d["lb_nh"] - d["le_nh"]
+    le_total = 1000 * (rin - d["rb_ohm"]) / (kn * wt)
+    lme = le_total - d["le_nh"]
+    if not 0 <= lme <= lm:
+        raise ValueError("Выбранные линии не позволяют получить Qвх = 1 с такими индуктивностями монтажа.")
+    tj = v["case_c"] + output["pd_w"] * d["rth"]
+    # Температурный потенциал при полученной температуре перехода, как в
+    # принятых работах (§2.3); C53 Excel приводит частный случай при 20 °С.
+    phi = 1.37e-23 * (273.15 + tj) / 1.6e-19
+    sp = 2 * output["i0_a"] / phi
+    ce = 1e6 * sp / wt
+    ig = output["i1_a"] / kn
+    up = ig / (0.5 * sp)
+    cin = 1e6 / (wv * rin)
+    if ce <= cin:
+        raise ValueError("Диффузионная ёмкость не превышает требуемую входную ёмкость. Измени входную линию.")
+    ckor = ce * cin / (ce - cin)
+    rkor = d["beta0"] * 1e6 / (kn * wt * ckor) if v["lower_mhz"] < f_beta else None
+    lbal, cbal = 1000 * w2 / wv, 1e6 / (wv * w2)
+    uin = up * ce / cin
+    pin = uin**2 / (2 * w2)
+    kp = output["p1_w"] / pin
+    if kp <= 2.5:
+        raise ValueError(f"При выбранной входной линии Kp = {kp:.2f}. Для биполярного каскада требуется больше 2,5.")
+    return dict(ri_ohm=ri, ri1_ohm=2*ri, kn=kn, xc_ohm=xc, wv_mrad_s=wv, wt_mrad_s=wt,
+                tj_work_c=tj, phi_v=phi, sp=sp, ce_pf=ce, ig1_a=ig, up_v=up, cin_pf=cin,
+                lin_nh=lin, lm_nh=lm, le_total_nh=le_total, lme_nh=lme, rin_ohm=rin,
+                q_in=wv*lin/(1000*rin), fbeta_mhz=f_beta, ckor_pf=ckor,
+                ckor_nom_pf=_nearest_e24(ckor), rkor_ohm=rkor,
+                rkor_nom_ohm=_nearest_e24(rkor) if rkor is not None else None,
+                rbal_ohm=w2, w2_ohm=w2, cable2=_LINES[w2], lbal_nh=lbal, cbal_pf=cbal,
+                lbal_nom_nh=_nearest_e24(lbal), cbal_nom_pf=_nearest_e24(cbal),
+                uin_v=uin, pin_w=pin, pin_pair_w=2*pin, kp=kp)
+
+
+def _bjt_decoupling(v, phase):
+    wn = math.tau * v["lower_mhz"]
+    lrk_min, lrb_min = v["w1_ohm"] / wn, v["w2_ohm"] / wn
+    lrk, lrb = _decoupling_nominal(lrk_min, 47), _decoupling_nominal(lrb_min, 47)
+    cr_min = 1000 / (wn * v["w1_ohm"])
+    cbk_min, cbb_min = 1000 / (wn**2 * lrk), 1000 / (wn**2 * lrb)
+    crb_min = 1000 / (wn * phase["rbal_ohm"])
+    return dict(wn_mrad_s=wn, lrk_min_uh=lrk_min, lrb_min_uh=lrb_min, lrk_uh=lrk, lrb_uh=lrb,
+                cr_min_nf=cr_min, cr_nf=_decoupling_nominal(cr_min, 470),
+                cbk_min_nf=cbk_min, cbk_nf=_decoupling_nominal(cbk_min, 2.2),
+                cbb_min_nf=cbb_min, cbb_nf=_decoupling_nominal(cbb_min, 2.2),
+                crb_min_nf=crb_min, crb_nf=_decoupling_nominal(crb_min, 220) if phase["rkor_ohm"] is not None else None)
+
+
 def calc_ok(params):
     """Вернуть величины главы 2 в единицах, указанных в именах полей."""
     v = _inputs(params)
     device = _DEVICES[v["transistor"]]
     try:
         output = _output(v, device)
-        phase = _phase_circuit(v, device, output)
-        decoupling = _decoupling(v, phase["w2_ohm"])
+        if v["transistor"] == "2Т950Б":
+            phase = _bjt_input(v, device, output)
+            decoupling = _bjt_decoupling(v, phase)
+            output["stage_figure"] = "ok_bjt_stage"
+        else:
+            phase = _phase_circuit(v, device, output)
+            decoupling = _decoupling(v, phase["w2_ohm"])
     except ArithmeticError:
         raise ValueError("Числа выходят за диапазон расчёта ОК. Проверь частоты в МГц и сопротивление в Ом.") from None
     result = {"inputs": v, **device, **output, **phase, **decoupling}

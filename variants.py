@@ -42,8 +42,12 @@ def _read_xlsx(path, group):
         try:
             params={'quartz_khz':float(row[3])*1000,'lower_mhz':float(row[6]),'upper_mhz':float(row[7]),'order':int(row[8]),'step_khz':float(row[9])}
             record={'group':group,'name':row[1].strip(),'variant':str(int(row[0])),'row':number,'type':int(row[5]),'params':params}
-            record['ag'] = ({'transistor': str(row[4]).strip(), 'quartz_khz': params['quartz_khz']}
-                            if str(row[2]).strip() in ('2', '2.0') else None)
+            oscillator = {'2': 2, '2.0': 2, '3': 3, '3.0': 3}.get(str(row[2]).strip())
+            record['ag'] = None
+            if oscillator:
+                record['ag'] = {'transistor': str(row[4]).strip(), 'quartz_khz': params['quartz_khz']}
+                if oscillator == 3:
+                    record['ag']['oscillator_type'] = oscillator
             record['ok'] = ok_assignment({
                 'transistor': row[10], 'power_w': row[11],
                 'lower_mhz': params['lower_mhz'], 'upper_mhz': params['upper_mhz'],
@@ -56,6 +60,9 @@ def _read_xlsx(path, group):
                     'overlap': float(row[13]), 'branch': int(row[15]),
                     'power_w': float(row[11]) if row[11] not in (None, '') else None,
                 }
+                if record['ok'] and record['ok']['transistor'] == '2Т950Б':
+                    from ok_calc import default_inputs
+                    record['bkf']['load_ohm'] = default_inputs('2Т950Б')['load_ohm']
             else:
                 record['bkf'] = None
         except (ValueError,TypeError):

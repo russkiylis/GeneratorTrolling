@@ -59,3 +59,34 @@ class SchematicExportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'третьего порядка'):
                 write_schematics(get_schematic_models(altered), self.student, path)
             self.assertEqual(path.read_bytes(), b'existing')
+
+    def test_tank_and_bipolar_drawings_use_current_nominals(self):
+        catalog = Path(__file__).resolve().parents[1] / 'Варианты.example.json'
+        row = next(r for r in json.loads(catalog.read_text(encoding='utf-8'))
+                   if (r.get('ag') or {}).get('oscillator_type') == 3 and (r.get('ok') or {}).get('transistor') == '2Т950Б')
+        sections = {k: row['params' if k == 'ssc' else k] for k in ('ag', 'ok', 'ssc', 'bkf')}
+        sections['ag'] = dict(sections['ag'], r0_ohm=3300)
+        models = get_schematic_models(sections)
+        self.assertAlmostEqual(models['bkf']['inputs']['power_w'], models['ok']['result']['pair_w'])
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'drawings.zip'
+            write_schematics(models, self.student, path)
+            with ZipFile(path) as archive:
+                pdf = PdfReader(BytesIO(archive.read('Схемы АГ и ОК с перечнями.pdf')))
+                self.assertEqual(len(pdf.pages), 4)
+                for index, (unit, values) in enumerate((
+                    ('АГ', ('КТ337', '3 МГц', '3,3 кОм')),
+                    ('ОК', ('2Т950Б', '820 пФ', '36 нГн', '9,4 Ом')),
+                )):
+                    native = archive.read(f'{unit}/{unit}.kicad_sch').decode()
+                    pdf_text = pdf.pages[2 * index + 1].extract_text()
+                    doc = Document(BytesIO(archive.read(f'{unit}/{unit} — перечень элементов.docx')))
+                    text = ''.join(doc._element.xpath('//w:t/text()'))
+                    for expected in values:
+                        with self.subTest(unit=unit, expected=expected):
+                            self.assertIn(expected, native)
+                            self.assertIn(expected, text)
+                            self.assertIn(expected, pdf_text)
+            models['ag'] = get_schematic_models(dict(sections, ag=dict(sections['ag'], r1_ohm=80)))['ag']
+            with self.assertRaisesRegex(ValueError, 'нагрузку контура'):
+                write_schematics(models, self.student, path)

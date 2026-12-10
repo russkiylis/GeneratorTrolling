@@ -10,6 +10,8 @@
 *.pdf
 !/assets/schematics/cad/ag-frame.pdf
 !/assets/schematics/cad/ok-frame.pdf
+!/assets/schematics/cad/ag3-frame.pdf
+!/assets/schematics/cad/ok_bjt-frame.pdf
 ~$*
 
 # Локальные окружения и кэши

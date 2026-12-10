@@ -73,5 +73,38 @@
       "branch": 6,
       "power_w": null
     }
+  },
+  {
+    "group": "0000",
+    "name": "Учебный пример Г",
+    "row": 4,
+    "variant": "4",
+    "type": 1,
+    "params": {
+      "quartz_khz": 3000,
+      "lower_mhz": 2.5,
+      "upper_mhz": 40,
+      "order": 7,
+      "step_khz": 5
+    },
+    "bkf": {
+      "lower_mhz": 2.5,
+      "upper_mhz": 40,
+      "filter_order": 3,
+      "overlap": 1.7,
+      "branch": 3,
+      "power_w": null,
+      "load_ohm": 75
+    },
+    "ag": {
+      "oscillator_type": 3,
+      "transistor": "КТ337",
+      "quartz_khz": 3000
+    },
+    "ok": {
+      "transistor": "2Т950Б",
+      "lower_mhz": 2.5,
+      "upper_mhz": 40
+    }
   }
 ]

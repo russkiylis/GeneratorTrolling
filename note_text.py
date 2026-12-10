@@ -59,6 +59,7 @@ def add_abstract(builder, models):
 
 
 def add_intro(builder, models):
+    devices = "биполярных" if models["ok"]["inputs"]["transistor"] == "2Т950Б" else "полевых"
     _heading(builder, "Введение")
     paragraphs = (
         f"Курсовая работа выполнена по дисциплине «{DISCIPLINE}» на тему «{TOPIC}».",
@@ -69,7 +70,7 @@ def add_intro(builder, models):
         "транзисторного радиопередатчика.",
         "В работе решаются четыре задачи. "
         "1) Рассчитать опорный кварцевый генератор, обеспечивающий стабильность опорной частоты. "
-        "2) Рассчитать двухтактный оконечный каскад передатчика на полевых транзисторах, "
+        f"2) Рассчитать двухтактный оконечный каскад передатчика на {devices} транзисторах, "
         "определить его выходную мощность и КПД. "
         "3) Спроектировать синтезатор частот для формирования сетки с заданным шагом "
         "в рабочем диапазоне передатчика. "
@@ -117,6 +118,7 @@ def add_end(builder, models):
     ag, ok, ssc, bkf = (models[key] for key in ("ag", "ok", "ssc", "bkf"))
     a, o, s, b = (model["inputs"] for model in (ag, ok, ssc, bkf))
     ar, out, grid, bank = (model["result"] for model in (ag, ok, ssc, bkf))
+    output_circuit = "коллекторной" if o["transistor"] == "2Т950Б" else "стоковой"
     builder.text(
         f"Опорный автогенератор на транзисторе {a['transistor']} рассчитан на частоту "
         f"{_format(a['quartz_khz'])} кГц. При мощности кварцевого резонатора "
@@ -128,7 +130,7 @@ def add_end(builder, models):
         f"Двухтактный оконечный каскад на транзисторах {o['transistor']} рассчитан для "
         f"диапазона от {_format(o['lower_mhz'])} до {_format(o['upper_mhz'])} МГц. "
         f"Мощность первой гармоники на выходе двух плеч составляет {_format(out['pair_w'])} Вт, "
-        f"КПД стоковой цепи — {_format(out['eta_pct'], 2)} %. Для возбуждения одного "
+        f"КПД {output_circuit} цепи — {_format(out['eta_pct'], 2)} %. Для возбуждения одного "
         f"плеча требуется {_format(out['pin_w'])} Вт, коэффициент усиления по мощности "
         f"составляет {_format(out['kp'], 2)}."
     )

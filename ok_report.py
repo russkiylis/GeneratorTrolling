@@ -7,6 +7,9 @@ from ssc import _format, _formula, _id, _num, _power, _ratio, _row, _sub, _text
 
 def build_report(inputs, result):
     """Собирает общий для экрана и Word расчёт по числам из ok_calc."""
+    if inputs["transistor"] == "2Т950Б":
+        from ok_bjt_report import build_report as bjt_report
+        return bjt_report(inputs, result)
     v, r = inputs, result
     blocks = []
 

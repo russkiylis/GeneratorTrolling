@@ -74,7 +74,8 @@ def add_cover_and_assignment(builder, models, student):
     headers = ["Тип ОКГ,\nтранзистор", "Частота кварца, МГц", "Тип ССЧ", "Диапазон частот, МГц",
                "Шаг сетки, кГц", "Порядок комбинаций", "Транзистор ОК", "Фильтр"]
     filter_data = " / ".join(_format(bkf[key]) for key in ("overlap", "filter_order", "branch"))
-    values = [f"2, {ag['transistor']}", _format(ag["quartz_khz"] / 1000), "ПИ",
+    oscillator_type = ag.get("oscillator_type", 2)
+    values = [f"{oscillator_type}, {ag['transistor']}", _format(ag["quartz_khz"] / 1000), "ПИ",
               f"{_format(ssc['lower_mhz'])}–{_format(ssc['upper_mhz'])}", _format(ssc["step_khz"]),
               _format(ssc["order"]), ok["transistor"], "ФНЧ\n" + filter_data]
     table = builder.table(headers, [values], "Исходные данные", widths_mm=[24, 19, 11, 22, 16, 24, 22, 25])
@@ -90,8 +91,10 @@ def add_cover_and_assignment(builder, models, student):
                 para.paragraph_format.line_spacing = 1.0
                 for run in para.runs:
                     run.font.size = Pt(11)
-    _line(document, "Тип ОКГ — автогенератор с кварцевым резонатором в цепи обратной связи.", before=24)
-    _line(document, "Транзисторы оконечного каскада — полевые.")
+    location = "в колебательном контуре" if oscillator_type == 3 else "в цепи обратной связи"
+    _line(document, f"Тип ОКГ — автогенератор с кварцевым резонатором {location}.", before=24)
+    devices = "биполярные" if ok["transistor"] == "2Т950Б" else "полевые"
+    _line(document, f"Транзисторы оконечного каскада — {devices}.")
     _line(document, "Тип ССЧ — пассивный интерполяционный.")
     _line(document, "Предполагаемый объём пояснительной записки — не менее 20 страниц.", before=6, after=30)
     for label in ("Дата выдачи задания", "Дата сдачи работы", "Дата защиты работы"):

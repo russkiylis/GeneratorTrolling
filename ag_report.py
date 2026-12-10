@@ -94,12 +94,19 @@ def build_report(inputs, result):
     angle = _angle(v["theta_deg"])
     thin_comma = _text(", ")
 
-    heading(1, "Расчёт автогенератора с кварцевым резонатором в цепи обратной связи")
-    paragraph("Опорный автогенератор задаёт частоту, от которой работает синтезатор сетки частот. "
-              "Кварцевый резонатор включён в цепь обратной связи. Для заданной частоты "
-              "выберем режим транзистора, рассчитаем колебательный контур и элементы цепей питания.")
-    blocks.append({"type": "figure", "key": "ag_circuit",
-                   "text": "Схема автогенератора с кварцевым резонатором в цепи обратной связи"})
+    tank = v.get("oscillator_type") == 3
+    location = "в контуре" if tank else "в цепи обратной связи"
+    heading(1, "Расчёт автогенератора с кварцевым резонатором " + location)
+    if tank:
+        paragraph("Кварцевый резонатор входит в последовательную ветвь контура. Определим "
+                  "элементы колебательной системы, режим транзистора и элементы питания "
+                  "на заданной частоте генерации.")
+    else:
+        paragraph("Опорный автогенератор задаёт частоту, от которой работает синтезатор сетки частот. "
+                  "Кварцевый резонатор включён в цепь обратной связи. Для заданной частоты "
+                  "выберем режим транзистора, рассчитаем колебательный контур и элементы цепей питания.")
+    blocks.append({"type": "figure", "key": "ag_tank" if tank else "ag_circuit",
+                   "text": "Схема автогенератора с кварцевым резонатором " + location})
     paragraph(f"В генераторе используется транзистор {v['transistor']} структуры {r['polarity']}. "
               "Токи и напряжения в расчёте приводятся по модулю. Для расчёта используем следующие параметры транзистора.")
     formula(beta, "=", _number(r["beta0"]), thin_comma, rb, "=", _quantity(r["rb_ohm"], "Ом"),
@@ -120,10 +127,17 @@ def build_report(inputs, result):
     formula(theta, "=", angle, thin_comma, alpha0, "=", a0, thin_comma, alpha1, "=", a1)
 
     heading(2, "Расчёт параметров транзистора")
-    paragraph("Допустимая амплитуда импульса коллекторного тока определяется мощностью кварца.")
-    formula(peak, "<", _sqrt(_ratio(_row(2, pq), _row(_power(alpha1, 2), rq))), "≈",
-            _sqrt(_ratio(_product(2, quartz_w), _product(_power(a1, 2), _number(r["rq_ohm"])))),
-            "≈", _quantity(r["peak_limit_ma"], "мА"))
+    if tank:
+        paragraph("Для облегчённого режима ориентир при выборе амплитуды импульса тока составляет "
+                  "от 0,2 до 0,5 допустимого тока коллектора.")
+        formula(_brackets(_number(0.2), "…", _number(0.5)), _sub("I", "к.доп"), "=",
+                _brackets(_number(0.2), "…", _number(0.5)), "·", _quantity(r["ic_limit_ma"], "мА"),
+                "=", _number(0.2 * r["ic_limit_ma"]), "…", _quantity(r["peak_limit_ma"], "мА"))
+    else:
+        paragraph("Допустимая амплитуда импульса коллекторного тока определяется мощностью кварца.")
+        formula(peak, "<", _sqrt(_ratio(_row(2, pq), _row(_power(alpha1, 2), rq))), "≈",
+                _sqrt(_ratio(_product(2, quartz_w), _product(_power(a1, 2), _number(r["rq_ohm"])))),
+                "≈", _quantity(r["peak_limit_ma"], "мА"))
     paragraph("Принимаем рабочую амплитуду импульса")
     formula(peak, "=", _quantity(v["peak_ma"], "мА"))
     paragraph("При выбранном токе крутизна транзистора составляет")
@@ -150,6 +164,11 @@ def build_report(inputs, result):
     calculation(ic1, _row(alpha1, peak), _product(a1, _number(v["peak_ma"])), _quantity(r["ic1_ma"], "мА"))
     paragraph("Соответствующая амплитуда напряжения возбуждения на базе")
     calculation(ub, _ratio(ic1, s1), _ratio(ic1_a, _number(r["s1"])), _quantity(r["ub_v"], "В"))
+
+    if tank:
+        from ag_tank_report import finish_tank_report
+        blocks.extend(finish_tank_report(v, r))
+        return blocks
 
     heading(2, "Расчёт параметров колебательной системы и цепи обратной связи")
     paragraph("Определим сопротивление резистора в эмиттерной цепи.")

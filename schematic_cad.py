@@ -28,9 +28,9 @@ def _drawing_font():
     return PDF_FONT
 
 
-def _native_project(unit, directory, parts, stamp):
+def _native_project(unit, directory, parts, stamp, template):
     name = UNITS[unit]
-    schematic = (CAD / f"{unit}.kicad_sch.in").read_text(encoding="utf-8")
+    schematic = (CAD / f"{template}.kicad_sch.in").read_text(encoding="utf-8")
     references = {key for key in SLOT.findall(schematic) if REF.fullmatch(key)}
     if references != parts.keys():
         raise ValueError("Позиции перечня не совпадают с шаблоном Э3: " +
@@ -46,7 +46,8 @@ def _native_project(unit, directory, parts, stamp):
     # JSON escaping is also valid for the single-line KiCad S-expression string fields.
     escaped = {key: json.dumps(str(value), ensure_ascii=False)[1:-1] for key, value in values.items()}
     escaped["FONT_BLOCK"] = (CAD / "drawing-fonts.kicad_inc").read_text(encoding="utf-8")
-    symbols = (CAD / f"{unit}.kicad_sym.in").read_text(encoding="utf-8")
+    library = "ok_bjt" if template == "ok_bjt" else unit
+    symbols = (CAD / f"{library}.kicad_sym.in").read_text(encoding="utf-8")
     for source, filename in [(schematic, f"{name}.kicad_sch"), (symbols, f"УГО-{name}.kicad_sym")]:
         (directory / filename).write_text(SLOT.sub(lambda token: escaped[token[1]], source), encoding="utf-8")
     copyfile(CAD / f"{unit}.kicad_pro", directory / f"{name}.kicad_pro")
@@ -77,10 +78,10 @@ def _print_field(canvas, text, x, y, size, width, *, align="center", angle=0):
     canvas.restoreState()
 
 
-def _print_sheet(unit, directory, stamp):
+def _print_sheet(unit, directory, stamp, template):
     # The unfilled vector background is the black-and-white KiCad plot of the checked-in
     # project. Only title-block fields and the connector supply row vary with the calculation.
-    background = PdfReader(CAD / f"{unit}-frame.pdf")
+    background = PdfReader(CAD / f"{template}-frame.pdf")
     writer = PdfWriter()
     page = writer.add_page(background.pages[0])
     stream = BytesIO()
@@ -102,11 +103,11 @@ def _print_sheet(unit, directory, stamp):
         writer.write(target)
 
 
-def write_cad(unit, directory, parts, stamp):
+def write_cad(unit, directory, parts, stamp, template=None):
     """Create one Э3. parts maps actual reference designators to formatted values."""
     if unit not in UNITS:
         raise ValueError("Нет шаблона Э3 для выбранного узла.")
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    _native_project(unit, directory, parts, stamp)
-    _print_sheet(unit, directory, stamp)
+    _native_project(unit, directory, parts, stamp, template or unit)
+    _print_sheet(unit, directory, stamp, template or unit)
