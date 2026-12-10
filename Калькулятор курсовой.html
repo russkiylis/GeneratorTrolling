@@ -61,6 +61,19 @@ select { font-size:13px; min-height:38px }
 .value input,.value select { border:0; outline:none; border-radius:5px; width:100%; flex:1; padding:8px 10px; font-size:16px; font-variant-numeric:tabular-nums }
 .value span { color:var(--muted); padding-right:10px; font-size:12px }
 .help { display:block; margin-top:5px; color:var(--muted); font-size:12px }
+.ag-group { grid-column:1/-1; border-top:1px solid var(--line); padding-top:9px }
+.ag-group > summary { color:var(--deep); font-size:13px; font-weight:600 }
+.ag-controls { display:grid; gap:12px; padding-top:12px }
+.ag-control .value { align-items:center; overflow:hidden }
+.ag-control .value input { min-width:48px; font-variant-numeric:tabular-nums }
+.ag-control .value input::placeholder { color:var(--muted); opacity:1 }
+.ag-control .value button { align-self:stretch; min-width:31px; padding:0; border:0; border-left:1px solid var(--line); background:var(--wash); color:var(--deep); font-size:19px; line-height:1 }
+.ag-control .value button:hover { background:#d9eafa }
+#ag-main-controls { grid-column:1/-1; padding:0 }
+.ag-control .help:empty { display:none }
+.ag-control input[type=range] { display:block; width:100%; margin:5px 0 0; padding:0; accent-color:var(--blue); cursor:pointer }
+.ag-tip { grid-column:1/-1; margin:0 }
+@media(min-width:420px) and (max-width:650px) { .ag-controls { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 .actions { padding-top:0 }
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:42px; padding:8px 15px; border:1px solid var(--blue); border-radius:5px; background:var(--blue); color:#fff; font-size:14px; font-weight:600 }
 .btn:hover:not(:disabled) { background:var(--deep) }
@@ -82,6 +95,7 @@ select { font-size:13px; min-height:38px }
 .metric dt { color:var(--muted); font-size:12px; margin-bottom:5px }
 .metric dd { white-space:nowrap; color:var(--deep); font:550 clamp(23px,2.1vw,32px)/1.1 var(--sans); letter-spacing:-.035em; font-variant-numeric:tabular-nums }
 .metric dd span { margin-left:4px; font-size:13px; color:var(--muted); font-weight:500; letter-spacing:normal }
+.result-notes { margin:0 0 18px; padding:10px 15px 10px 30px; border-left:3px solid #ba8c37; background:#fff7e6; color:#60451c; font-size:14px }
 .paper { background:white; border:1px solid var(--line); border-top:3px solid #537995; border-radius:3px; padding:clamp(19px,3vw,43px) }
 .paper p { font:normal 18px/1.57 var(--serif); max-width:86ch; margin:.6em 0 }
 .paper h3,.paper h4 { line-height:1.25; letter-spacing:-.023em; margin:1.45em 0 .45em; clear:both }
@@ -145,8 +159,8 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <div class="wrap">
 <div class="title"><h1>Калькулятор курсовой</h1></div>
 <nav class="tabs" aria-label="Разделы курсовой работы">
-<button class="tab" type="button" disabled title="Расчёт АГ появится позже">АГ <small>Автогенератор</small></button>
-<button class="tab" type="button" disabled title="Расчёт ГВВ появится позже">ГВВ <small>Усилитель мощности</small></button>
+<button class="tab" type="button" data-section="ag">АГ <small>Автогенератор</small></button>
+<button class="tab" type="button" data-section="ok">ОК <small>Оконечный каскад</small></button>
 <button class="tab" type="button" aria-current="page" id="current-section" data-section="ssc">ССЧ <small>Синтезатор частот</small></button>
 <button class="tab" type="button" data-section="bkf">БКФ <small>Блок фильтров</small></button>
 </nav>
@@ -160,6 +174,33 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <select id="variant" aria-label="Задание из ведомости"><option value="">Выбери вариант</option></select>
 <div id="variant-note" aria-live="polite"></div></div>
 </details></div>
+<fieldset id="fields-ag" class="fields" aria-label="Параметры автогенератора" disabled hidden>
+<legend>Кварцевый АГ · тип 2</legend>
+<label class="field"><span class="label">Транзистор</span><span class="value"><select name="transistor" required><option value="">Выбери транзистор</option></select></span></label>
+<label class="field"><span class="label">Частота кварца, кГц</span><span class="value"><select name="quartz_khz" required><option value="">Выбери частоту</option></select></span></label>
+<p class="help ag-tip">Мощность кварца Pкв принята равной 0,2 мВт. В пустых полях показаны исходные настройки или значения последнего расчёта.</p>
+<div id="ag-main-controls" class="ag-controls"></div>
+<details class="ag-group"><summary>Контур, питание и нагрузка</summary><div id="ag-more-controls" class="ag-controls"></div></details>
+<details class="ag-group"><summary>Номиналы элементов</summary>
+<p class="help">В пустых полях показаны номиналы последнего расчёта. Кнопки выбирают соседний номинал ряда E24. Можно ввести своё число или очистить поле для автоматического выбора.</p>
+<div id="ag-nominal-controls" class="ag-controls"></div></details>
+</fieldset>
+<fieldset id="fields-ok" class="fields" aria-label="Параметры оконечного каскада" disabled hidden>
+<legend>Двухтактный каскад · класс B</legend>
+<label class="field"><span class="label">Заданный транзистор</span><span class="value"><select name="transistor" required><option value="">Выбери транзистор</option></select></span></label>
+<label class="field"><span class="label">Нижняя частота диапазона</span><span class="value"><input name="lower_mhz" inputmode="decimal" required><span>МГц</span></span></label>
+<label class="field"><span class="label">Верхняя частота диапазона</span><span class="value"><input name="upper_mhz" inputmode="decimal" required><span>МГц</span></span></label>
+<details class="ag-group" open><summary>Выходная цепь</summary><div class="ag-controls">
+<label class="field"><span class="label">Температура корпуса</span><span class="value"><input type="number" name="case_c" min="60" max="80" step="1" placeholder="Авто"><span>°C</span></span></label>
+<label class="field"><span class="label">Линия в цепи стока, W₁</span><span class="value"><select name="w1_ohm"><option value="">Авто</option></select><span>Ом</span></span></label>
+<label class="field"><span class="label">Сопротивление фидера</span><span class="value"><input type="number" name="load_ohm" min="0" step="any" placeholder="Авто"><span>Ом</span></span></label>
+</div></details>
+<details class="ag-group" open><summary>Входная цепь</summary><div class="ag-controls">
+<label class="field"><span class="label">Неравномерность в полосе</span><span class="value"><select name="ripple_db"><option value="">Авто</option></select><span>дБ</span></span></label>
+<label class="field"><span class="label">Внутренняя индуктивность истока, Lи₀</span><span class="value"><input type="number" name="li0_nh" min="1" max="2" step="0.1" placeholder="Авто"><span>нГн</span></span></label>
+</div></details>
+<p class="help" id="ok-options-error" role="status" hidden></p>
+</fieldset>
 <fieldset id="fields-ssc" class="fields" aria-label="Параметры синтезатора">
 <label class="field"><span class="label">Нижняя частота</span><span class="value"><input name="lower_mhz" inputmode="decimal" required><span>МГц</span></span></label>
 <label class="field"><span class="label">Верхняя граница</span><span class="value"><input name="upper_mhz" inputmode="decimal" required><span>МГц</span></span><span class="help">Верхняя граница исключена из сетки.</span></label>
@@ -182,11 +223,12 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <section class="report" aria-labelledby="report-heading">
 <div class="report-top"><div class="report-name"><h2 id="report-heading">Синтезатор сетки частот</h2></div>
 <div class="export-actions"><button type="button" id="export" class="btn secondary" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Скачать Word</span></button>
-<button type="button" id="export-course" class="btn secondary" aria-describedby="course-note" disabled><span>Скачать ССЧ и БКФ</span></button></div></div>
+<button type="button" id="export-course" class="btn secondary" aria-describedby="course-note" disabled><span>Скачать общий Word</span></button></div></div>
 <p id="course-note" class="help" hidden></p>
 <p id="feedback" role="status" aria-live="polite"></p>
 <div id="empty" class="empty">Выбери вариант из списка или введи параметры и нажми «Рассчитать ССЧ».</div>
 <div id="result" hidden>
+<ul id="result-notes" class="result-notes" hidden></ul>
 <dl class="metrics">
 <div class="metric"><dt>Каналов</dt><dd id="count"></dd></div>
 <div class="metric"><dt>Последний канал</dt><dd id="last"></dd></div>
@@ -202,18 +244,35 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 const byId = id => document.getElementById(id);
 const form = byId("parameters");
 const sections = {
+  ag: { name:"АГ", title:"Опорный кварцевый генератор", chapter:1, api:"/api/ag", labels:["Предел импульса тока","Амплитуда на коллекторе","Напряжение питания"] },
+  ok: { name:"ОК", title:"Оконечный каскад", chapter:2, api:"/api/ok", labels:["Мощность двух плеч","КПД стоковой цепи","Усиление по мощности"] },
   ssc: { name:"ССЧ", title:"Синтезатор сетки частот", chapter:3, api:"/api", labels:["Каналов","Последний канал","Максимум 5-й ветви"] },
   bkf: { name:"БКФ", title:"Блок коммутируемых фильтров", chapter:4, api:"/api/bkf", labels:["Фильтров","Срез выбранного ФНЧ","Затухание второй гармоники"] }
 };
 let section = "ssc";
-const drafts = {ssc:{}, bkf:{}};
+const drafts = {ag:{}, ok:{}, ssc:{}, bkf:{}};
 const powerByVariant = new Map();
 const fileMode = location.protocol === "file:";
 const powerHint = byId("power-help").textContent;
-const fieldsOf = key => Array.from(byId("fields-" + key).querySelectorAll("input, select"));
+const fieldsOf = key => Array.from(byId("fields-" + key).querySelectorAll("input[name], select[name]"));
 const calculateLabel = () => "Рассчитать " + sections[section].name;
 const defaultHint = () => "Выбери вариант из списка или введи параметры и нажми «" + calculateLabel() + "».";
-const parametersOf = (row, key) => key === "bkf" ? row.bkf : (Number(row.type) === 1 ? row.params : null);
+function parametersOf(row, key) {
+  if (key === "ssc") return Number(row.type) === 1 ? row.params : null;
+  const params = row[key];
+  if (key === "ok" && params) {
+    const transistor = String(params.transistor ?? "").trim().toUpperCase();
+    if (!transistor || (okOptions && !okOptions.transistors.includes(transistor))) return null;
+    return {...params, transistor};
+  }
+  if (key !== "ag" || !params) return params;
+  const transistor = String(params.transistor ?? "").trim().toUpperCase();
+  const quartz = Number(String(params.quartz_khz ?? "").replace(",", "."));
+  if (!(quartz > 0) || !transistor) return null;
+  if (agOptions && (!Object.hasOwn(agOptions.transistors, transistor) ||
+                    !Object.hasOwn(agOptions.quartz, String(quartz)))) return null;
+  return {...params, transistor, quartz_khz:quartz};
+}
 const submitButton = byId("calculate");
 const exportButton = byId("export");
 const courseButton = byId("export-course");
@@ -248,14 +307,24 @@ function sectionAvailable(key) {
   return !selectedVariant || Boolean(parametersOf(selectedVariant, key));
 }
 
+function courseworkSections() {
+  return Object.keys(sections).filter(key => sectionAvailable(key) &&
+    fieldsOf(key).filter(field => field.required).every(field => field.value.trim()));
+}
+
+function sectionNames(keys) {
+  return new Intl.ListFormat("ru", {type:"conjunction"}).format(keys.map(key => sections[key].name));
+}
+
 function updateExportButtons() {
-  const missing = Object.keys(sections).filter(key => !sectionAvailable(key));
+  const keys = courseworkSections();
   const note = byId("course-note");
-  note.hidden = !missing.length;
-  note.textContent = missing.length
-    ? "Общий Word недоступен: для этого варианта пока нет расчёта " + missing.map(key => sections[key].name).join(" и ") + "."
-    : "";
-  courseButton.disabled = fileMode || missing.length > 0 || !!downloadRequest;
+  note.hidden = keys.length >= 2;
+  note.textContent = keys.length < 2 ? "Общий Word можно собрать, когда заполнены хотя бы два раздела." : "";
+  if (!downloadRequest) {
+    courseButton.querySelector("span").textContent = keys.length >= 2 ? "Скачать " + sectionNames(keys) : "Скачать общий Word";
+  }
+  courseButton.disabled = fileMode || keys.length < 2 || !!downloadRequest;
   exportButton.disabled = fileMode || !drafts[section].result || !!downloadRequest;
 }
 
@@ -268,7 +337,6 @@ function cancelRequests() {
   submitButton.disabled = fileMode || !sectionAvailable(section);
   submitButton.textContent = calculateLabel();
   exportButton.querySelector("span").textContent = "Скачать Word";
-  courseButton.querySelector("span").textContent = "Скачать ССЧ и БКФ";
   updateExportButtons();
   byId("result").removeAttribute("aria-busy");
 }
@@ -276,6 +344,7 @@ function cancelRequests() {
 function invalidate() {
   cancelRequests();
   delete drafts[section].result;
+  if (section === "ag") updateAgHints();
   clearResult("Параметры изменены. Нажми «" + calculateLabel() + "», чтобы обновить формулы.");
   notify("");
 }
@@ -286,6 +355,12 @@ function readInputs(key = section) {
   for (const field of fields) {
     field.setCustomValidity("");
     const raw = field.value.trim().replace(",", ".");
+    if (field.name === "transistor") {
+      if (!raw) field.setCustomValidity("Выбери транзистор.");
+      values.transistor = raw;
+      continue;
+    }
+    if ((key === "ag" || key === "ok") && !field.required && !raw && !field.validity.badInput) continue;
     if (field.name === "power_w" && !raw) {
       values.power_w = null;
       continue;
@@ -293,6 +368,9 @@ function readInputs(key = section) {
     const value = Number(raw);
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(value) || value <= 0) {
       field.setCustomValidity("Введи положительное число.");
+    } else if (key === "ok" && field.type === "number" && ((field.min && value < Number(field.min)) ||
+                                                           (field.max && value > Number(field.max)))) {
+      field.setCustomValidity("Проверь допустимый диапазон.");
     } else if (field.name === "order" && !Number.isInteger(value)) {
       field.setCustomValidity("Порядок комбинаций должен быть целым числом.");
     } else if (field.name === "branch" && !Number.isInteger(value)) {
@@ -308,7 +386,9 @@ function readInputs(key = section) {
   const invalid = fields.find(field => field.validity.customError);
   if (invalid) {
     if (key !== section) selectSection(key, false);
-    notify("Проверь поле «" + invalid.closest("label").querySelector(".label").textContent +
+    const group = invalid.closest("details");
+    if (group) group.open = true;
+    notify("Проверь поле «" + (invalid.labels[0].querySelector(".label") || invalid.labels[0]).textContent +
            "» в разделе " + sections[key].name + ".", true);
     invalid.focus();
     invalid.reportValidity();
@@ -327,9 +407,9 @@ function metric(id, value, unit) {
   }
 }
 
-function renderEquation(block) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "equation";
+function renderEquation(block, inline = false) {
+  const wrapper = document.createElement(inline ? "span" : "div");
+  if (!inline) wrapper.className = "equation";
   const xml = new DOMParser().parseFromString(block.mathml || "", "application/xml");
   const root = xml.documentElement;
   if (xml.getElementsByTagName("parsererror").length || root.localName !== "math" ||
@@ -339,7 +419,7 @@ function renderEquation(block) {
     return wrapper;
   }
   const math = document.importNode(root, true);
-  math.setAttribute("display", "block");
+  math.setAttribute("display", inline ? "inline" : "block");
   if (block.text) math.setAttribute("aria-label", block.text);
   wrapper.append(math);
   return wrapper;
@@ -389,7 +469,24 @@ function renderTable(block, number) {
 function renderReport(data, inputs) {
   if (!Array.isArray(data.blocks) || !data.result) throw new Error("Сервер вернул неполный результат.");
   const result = data.result;
-  if (section === "ssc") {
+  const notes = byId("result-notes");
+  const warnings = Array.isArray(result.warnings) ? result.warnings : [];
+  notes.replaceChildren(...warnings.map(text => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
+  notes.hidden = warnings.length === 0;
+  if (section === "ag") {
+    metric("count", Number(result.peak_limit_ma.toFixed(3)), "мА");
+    metric("last", Number(result.uk_v.toFixed(3)), "В");
+    metric("fifth", Number(result.supply_v.toFixed(3)), "В");
+    updateAgHints(data);
+  } else if (section === "ok") {
+    metric("count", Number(result.pair_w.toFixed(2)), "Вт");
+    metric("last", Number(result.eta_pct.toFixed(2)), "%");
+    metric("fifth", Number(result.kp.toFixed(1)), "раз");
+  } else if (section === "ssc") {
     metric("count", result.channel_count);
     metric("last", result.last_khz / 1000, "МГц");
     metric("fifth", result.bases_khz[4] / 1000, "МГц");
@@ -411,7 +508,9 @@ function renderReport(data, inputs) {
       if (index === 0 && block.type === "heading" && block.level === 1) return;
       const tag = block.type === "paragraph" ? "p" : (block.level === 1 ? "h3" : "h4");
       const el = document.createElement(tag);
-      el.textContent = block.text;
+      for (const run of block.runs || [block.text]) {
+        el.append(typeof run === "string" ? run : renderEquation(run, true));
+      }
       content.append(el);
     }
   });
@@ -507,13 +606,14 @@ async function exportReport(combined = false) {
   const button = combined ? courseButton : exportButton;
   if (combined) {
     inputs = {};
-    for (const key of Object.keys(sections)) {
-      if (!sectionAvailable(key)) return;
+    const keys = courseworkSections();
+    if (keys.length < 2) return;
+    for (const key of keys) {
       inputs[key] = readInputs(key);
       if (!inputs[key]) return;
     }
     endpoint = "/api/coursework/docx";
-    fallbackName = "Курсовая работа — ССЧ и БКФ.docx";
+    fallbackName = "Курсовая работа — " + sectionNames(keys) + ".docx";
   } else {
     const result = drafts[section].result;
     if (!result) return;
@@ -540,7 +640,7 @@ async function exportReport(combined = false) {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    notify(combined ? "Общий Word с разделами ССЧ и БКФ подготовлен к скачиванию." :
+    notify(combined ? "Общий Word (" + sectionNames(Object.keys(inputs)) + ") подготовлен к скачиванию." :
       "Раздел " + sections[section].name + " подготовлен к скачиванию.");
   } catch (error) {
     if (!controller.signal.aborted && version === edition) notify(friendlyError(error), true);
@@ -548,7 +648,7 @@ async function exportReport(combined = false) {
     if (version === edition) {
       downloadRequest = null;
       updateExportButtons();
-      button.querySelector("span").textContent = combined ? "Скачать ССЧ и БКФ" : "Скачать Word";
+      if (!combined) button.querySelector("span").textContent = "Скачать Word";
     }
   }
 }
@@ -597,10 +697,16 @@ function setPreset(row) {
     for (const field of fieldsOf(key)) {
       let value = row && !params ? "" : (params?.[field.name] ?? field.defaultValue ?? field.dataset.default);
       if (params && field.name === "power_w" && powerByVariant.has(row)) value = powerByVariant.get(row);
-      field.value = String(value).replace(".", ",");
+      const text = String(value ?? "");
+      if ((key === "ag" || key === "ok") && field.tagName === "SELECT" && text && !Array.from(field.options).some(option => option.value === text)) {
+        field.add(new Option(text, text));
+      }
+      field.value = field.tagName === "SELECT" || field.type === "number" ? text : text.replace(".", ",");
       field.setCustomValidity("");
     }
   }
+  updateAgHints(drafts.ag.result?.data);
+  updateOkDefaults();
   byId("power-help").textContent = row?.bkf?.power_w != null && !powerByVariant.has(row)
     ? "Подставлена мощность из ведомости. Если мощность первой гармоники в согласованной нагрузке ГВВ уже рассчитана, укажи её здесь."
     : powerHint;
@@ -641,12 +747,18 @@ function showSection(autoCalculate = true) {
   if (fileMode) {
     showLauncherHint();
   } else if (!sectionAvailable(section)) {
-    clearResult(section === "ssc"
-      ? "Для выбранного варианта в ведомости нет данных пассивного интерполяционного ССЧ."
-      : "Для выбранного варианта в ведомости нет данных БКФ с ФНЧ Чебышёва третьего или пятого порядка.");
+    const messages = {
+      ag:"Для этого варианта расчёт АГ недоступен. Вкладка поддерживает генератор типа 2 с табличными параметрами кварца и транзистора.",
+      ok:"Для этого варианта расчёт ОК недоступен. Этот раздел определяет мощность по заданному транзистору BLF177 или SD3931.",
+      ssc:"Для выбранного варианта в ведомости нет данных пассивного интерполяционного ССЧ.",
+      bkf:"Для выбранного варианта в ведомости нет данных БКФ с ФНЧ Чебышёва третьего или пятого порядка."
+    };
+    clearResult(messages[section]);
   } else if (draft.result) {
     renderReport(draft.result.data, draft.result.inputs);
-  } else if (autoCalculate && selectedVariant && !draft.edited) {
+  } else if (draft.edited) {
+    clearResult("Нажми «" + calculateLabel() + "», чтобы обновить формулы по введённым значениям.");
+  } else if (autoCalculate && selectedVariant) {
     calculate();
   }
 }
@@ -663,9 +775,234 @@ async function loadVariants() {
   refreshOptions();
 }
 
-form.querySelectorAll(".fields input, .fields select").forEach(field => field.addEventListener("input", () => {
+let okOptions = null;
+const okField = name => byId("fields-ok").querySelector('[name="' + name + '"]');
+
+function updateOkDefaults() {
+  if (!okOptions) return;
+  const device = okField("transistor").value;
+  const defaults = okOptions.defaults_by_transistor?.[device] || {};
+  for (const name of ["case_c", "w1_ohm", "load_ohm", "ripple_db", "li0_nh"]) {
+    const field = okField(name);
+    const value = defaults[name];
+    if (field.tagName === "SELECT") {
+      field.options[0].textContent = value == null ? "Авто" : "Авто · " + numberFormat.format(value);
+    } else {
+      field.placeholder = value == null ? "Авто" : numberFormat.format(value);
+    }
+  }
+}
+
+async function loadOkOptions() {
+  try {
+    const response = await fetch("/api/ok/options");
+    if (!response.ok) throw await serverError(response);
+    const options = await response.json();
+    for (const [name, values] of Object.entries({
+      transistor:options.transistors, w1_ohm:options.lines_ohm, ripple_db:options.ripples_db
+    })) {
+      const select = okField(name);
+      const selected = select.value;
+      select.replaceChildren(select.options[0]);
+      for (const value of values) {
+        select.add(new Option(name === "transistor" ? value : numberFormat.format(value), String(value)));
+      }
+      select.value = selected;
+    }
+    okOptions = options;
+    updateOkDefaults();
+    if (section === "ok" && !sectionAvailable("ok")) showSection(false);
+    else updateExportButtons();
+  } catch {
+    const note = byId("ok-options-error");
+    note.textContent = "Не удалось загрузить параметры транзисторов и линий. Проверь локальный сервер и обнови страницу.";
+    note.hidden = false;
+  }
+}
+
+const agChoices = {
+  main: [
+    ["theta_deg", "Угол отсечки θ", "°", 1, 80, 100],
+    ["peak_ma", "Амплитуда импульса iкm", "мА", 0.1]
+  ],
+  more: [
+    ["ft_mhz", "Граничная частота fт", "МГц", 1],
+    ["tap_ratio", "Отношение R′эк к Rкв", "", 0.01],
+    ["q", "Добротность контура Qк", "", 1, 50, 100],
+    ["ek_v", "Напряжение коллектора Eк", "В", 0.1],
+    ["re_factor", "Множитель при выборе Rэ", "", 1, 50, 100],
+    ["divider_factor", "Отношение Iдел к Iб0", "", 1, 5, 10],
+    ["load_ohm", "Сопротивление нагрузки Rн", "Ом", 1]
+  ],
+  nominal: [
+    ["r4_ohm", "Резистор R₄", "Ом"], ["lk_uh", "Катушка Lк", "мкГн"],
+    ["c1_nf", "Конденсатор C₁", "нФ"], ["c2_nf", "Конденсатор C₂", "нФ"],
+    ["l0_uh", "Катушка L₀", "мкГн"], ["re_ohm", "Резистор Rэ", "Ом"],
+    ["r1_ohm", "Резистор R₁", "Ом"], ["r2_ohm", "Резистор R₂", "Ом"],
+    ["ce_nf", "Конденсатор Cэ", "нФ"], ["cb2_nf", "Конденсатор Cбл2", "нФ"],
+    ["cc_nf", "Конденсатор Cсв", "нФ"], ["cb1_nf", "Конденсатор Cбл1", "нФ"]
+  ]
+};
+let agOptions = null;
+
+function agValue(value) {
+  return String(Number(Number(value).toPrecision(12))).replace(".", ",");
+}
+
+function nextNominal(value, direction, series) {
+  const exponent = Math.floor(Math.log10(value));
+  const candidates = [exponent-1, exponent, exponent+1].flatMap(
+    power => series.map(n => Number((n * 10 ** (power-1)).toPrecision(12)))
+  );
+  return direction > 0 ? candidates.find(n => n > value * (1+1e-12)) :
+    candidates.reverse().find(n => n < value * (1-1e-12));
+}
+
+function buildAgControls() {
+  for (const [group, rows] of Object.entries(agChoices)) {
+    const holder = byId("ag-" + group + "-controls");
+    for (const [name, title, unit, step = 1, min, max] of rows) {
+      const box = document.createElement("div");
+      box.className = "field ag-control";
+      const label = document.createElement("label");
+      label.className = "label";
+      label.htmlFor = "ag-" + name;
+      label.textContent = title;
+      const line = document.createElement("div");
+      line.className = "value";
+      const input = document.createElement("input");
+      input.id = label.htmlFor;
+      input.name = name;
+      input.inputMode = "decimal";
+      input.placeholder = "Авто";
+      const apply = value => {
+        input.value = agValue(value);
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+      };
+      const nudge = (direction, whole) => {
+        const raw = input.value.trim() || input.dataset.auto;
+        const current = Number(String(raw ?? "").replace(",", "."));
+        let next;
+        const series = group === "nominal" && agOptions?.nominal_series?.[name[0]];
+        if (series && current > 0) next = nextNominal(current, direction, series);
+        else {
+          const delta = whole && name === "peak_ma" ? 1 : step;
+          const rounded = Number(((current || 0) / delta).toFixed(8));
+          next = (direction > 0 ? Math.floor(rounded) + 1 : Math.ceil(rounded) - 1) * delta;
+        }
+        if (min != null) next = Math.max(min, Math.min(max, next));
+        if (next > 0 && Number.isFinite(next)) apply(next);
+      };
+      line.append(input);
+      if (unit) {
+        const suffix = document.createElement("span");
+        suffix.textContent = unit;
+        line.append(suffix);
+      }
+      for (const [symbol, direction, verb] of [["−",-1,"Уменьшить"], ["+",1,"Увеличить"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = symbol;
+        button.setAttribute("aria-label", verb + " · " + title);
+        button.addEventListener("click", event => nudge(direction, event.shiftKey));
+        line.append(button);
+      }
+      input.addEventListener("keydown", event => {
+        if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+        event.preventDefault();
+        nudge(event.key === "ArrowUp" ? 1 : -1, event.shiftKey);
+      });
+      box.append(label, line);
+      if (min != null) {
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = min;
+        slider.max = max;
+        slider.step = step;
+        slider.dataset.for = name;
+        slider.setAttribute("aria-label", title + ", от " + min + " до " + max);
+        slider.addEventListener("input", () => apply(slider.value));
+        box.append(slider);
+      }
+      if (["peak_ma","ft_mhz"].includes(name)) {
+        const hint = document.createElement("span");
+        hint.className = "help";
+        hint.id = input.id + "-help";
+        input.setAttribute("aria-describedby", hint.id);
+        box.append(hint);
+      }
+      holder.append(box);
+    }
+  }
+}
+
+function updateAgHints(data) {
+  const fields = byId("fields-ag");
+  if (data) drafts.ag.lastChoices = {...data.inputs, ...data.result.nominals};
+  const lastChoices = drafts.ag.lastChoices ?? {};
+  const transistor = fields.querySelector("[name=transistor]").value;
+  const transistorData = agOptions?.transistors?.[transistor];
+  for (const input of fields.querySelectorAll(".ag-control input[name]")) {
+    const name = input.name;
+    const value = lastChoices[name] ?? agOptions?.defaults?.[name];
+    if (value != null && Number.isFinite(Number(value))) {
+      input.dataset.auto = value;
+      input.placeholder = agValue(value);
+    } else {
+      delete input.dataset.auto;
+      input.placeholder = "Авто";
+    }
+    const box = input.closest(".ag-control");
+    box.querySelectorAll("button").forEach(button => { button.disabled = !(input.value || input.dataset.auto); });
+    const slider = box.querySelector("input[type=range]");
+    if (slider) {
+      const current = input.value.trim().replace(",", ".") || input.dataset.auto;
+      slider.disabled = !current;
+      if (current) slider.value = current;
+    }
+  }
+  const limit = data?.result?.peak_limit_ma;
+  byId("ag-peak_ma-help").textContent = (limit != null ? "Предел " + numberFormat.format(limit) + " мА. " : "") +
+    "Кнопки меняют ток на 0,1 мА, с Shift — до следующего целого мА.";
+  byId("ag-ft_mhz-help").textContent = transistorData ?
+    "Для " + transistor + " от " + transistorData.ft_min_mhz + " до " + transistorData.ft_max_mhz + " МГц." : "";
+}
+
+async function loadAgOptions() {
+  try {
+    const response = await fetch("/api/ag/options");
+    if (!response.ok) throw await serverError(response);
+    agOptions = await response.json();
+    const fields = byId("fields-ag");
+    const populate = (name, values) => {
+      const select = fields.querySelector("[name=" + name + "]");
+      const selected = select.value;
+      select.replaceChildren(select.options[0]);
+      for (const value of values) {
+        select.add(new Option(name === "quartz_khz" ? value.replace(".", ",") : value, value));
+      }
+      select.value = selected;
+    };
+    populate("transistor", Object.keys(agOptions.transistors));
+    populate("quartz_khz", Object.keys(agOptions.quartz).map(Number).sort((a,b) => a-b).map(String));
+    updateAgHints(drafts.ag.result?.data);
+    if (section === "ag" && !sectionAvailable("ag")) showSection(false);
+    else updateExportButtons();
+  } catch {
+    const note = byId("fields-ag").querySelector(".ag-tip");
+    note.textContent = "Не удалось загрузить справочник кварцев и транзисторов. Проверь локальный сервер и обнови страницу.";
+  }
+}
+
+buildAgControls();
+updateAgHints();
+form.addEventListener("input", event => {
+  const field = event.target;
+  if (!field.matches(".fields input[name], .fields select[name]")) return;
   fieldsOf(section).forEach(input => input.setCustomValidity(""));
   const draft = drafts[section];
+  if (section === "ag" && (field.name === "transistor" || field.name === "quartz_khz")) delete draft.lastChoices;
+  if (section === "ok" && field.name === "transistor") updateOkDefaults();
   if (field.name === "power_w") {
     if (selectedVariant) powerByVariant.set(selectedVariant, field.value);
     byId("power-help").textContent = powerHint;
@@ -673,7 +1010,7 @@ form.querySelectorAll(".fields input, .fields select").forEach(field => field.ad
   draft.edited = true;
   updateVariantTitle();
   invalidate();
-}));
+});
 byId("search").addEventListener("input", refreshOptions);
 byId("search").addEventListener("keydown", event => {
   if (event.key === "Enter") {
@@ -702,6 +1039,8 @@ function showLauncherHint() {
 if (fileMode) showLauncherHint();
 else {
   updateExportButtons();
+  loadAgOptions();
+  loadOkOptions();
   loadVariants();
 }
 </script>

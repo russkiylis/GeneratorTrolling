@@ -10,6 +10,18 @@ ROOT = Path(__file__).resolve().parent
 RUNTIME = Path(os.environ.get('LETI_RUNTIME', Path.home()/'.cache/codex-runtimes/codex-primary-runtime'))
 
 
+def ok_assignment(data):
+    """У этой главы в ведомости задан прибор, а искомая величина — мощность."""
+    from ok_calc import options
+
+    if not isinstance(data, dict) or data.get('power_w') not in (None, ''):
+        return None
+    transistor = str(data.get('transistor', '')).strip().upper()
+    if transistor not in options()['transistors']:
+        return None
+    return {**{k: v for k, v in data.items() if k != 'power_w'}, 'transistor': transistor}
+
+
 def _read_xlsx(path, group):
     from openpyxl import load_workbook
 
@@ -30,6 +42,12 @@ def _read_xlsx(path, group):
         try:
             params={'quartz_khz':float(row[3])*1000,'lower_mhz':float(row[6]),'upper_mhz':float(row[7]),'order':int(row[8]),'step_khz':float(row[9])}
             record={'group':group,'name':row[1].strip(),'variant':str(int(row[0])),'row':number,'type':int(row[5]),'params':params}
+            record['ag'] = ({'transistor': str(row[4]).strip(), 'quartz_khz': params['quartz_khz']}
+                            if str(row[2]).strip() in ('2', '2.0') else None)
+            record['ok'] = ok_assignment({
+                'transistor': row[10], 'power_w': row[11],
+                'lower_mhz': params['lower_mhz'], 'upper_mhz': params['upper_mhz'],
+            }) if len(row) >= 12 else None
             if (len(row) >= 16 and str(row[12]).strip().upper() == 'ФНЧ'
                     and str(row[14]).strip() in ('3', '3.0', '5', '5.0')):
                 record['bkf'] = {
@@ -69,7 +87,10 @@ def variants():
     for filename in ('Варианты.json', 'Варианты.example.json'):
         catalog = ROOT / filename
         if catalog.is_file():
-            return json.loads(catalog.read_text(encoding='utf-8-sig'))
+            rows = json.loads(catalog.read_text(encoding='utf-8-sig'))
+            for row in rows:
+                row['ok'] = ok_assignment(row.get('ok'))
+            return rows
 
     folder=ROOT.parent.parent/'Варианты'
     if os.name == 'nt' or ROOT.parent.name != 'Калькулятор' or not folder.is_dir():

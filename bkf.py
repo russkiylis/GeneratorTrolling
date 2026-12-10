@@ -366,7 +366,8 @@ def _report(v, r):
     def capacitor_power(cap, index, *left):
         if power is None:
             input_power = p_load
-            answer = [_num(cap["design_reactive_per_w"], 3), "·", _ratio(p_load, _text("Вт")), _text(" вар")]
+            answer = [_num(cap["design_reactive_per_w"] / 1000, 6), "·",
+                      _ratio(p_load, _text("Вт")), _text(" кВ·А")]
         else:
             input_power = _num(power)
             answer = [_num(cap["design_reactive_var"] / 1000, 3), _text(" кВ·А")]

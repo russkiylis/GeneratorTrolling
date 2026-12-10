@@ -137,7 +137,9 @@ def main(args):
         args = args[1:]
     has_catalog = any((ROOT / name).is_file() for name in ("Варианты.json", "Варианты.example.json"))
     if not has_catalog or not all((ROOT / name).is_file() for name in (
-        "coursecalc.py", "ssc.py", "bkf.py", "figures.py", "word_section.py",
+        "coursecalc.py", "chapters.py", "ag.py", "ag_report.py", "ssc.py", "bkf.py", "figures.py", "word_section.py",
+        "ok_calc.py", "ok_report.py", "assets/ok_fet.png", "assets/ok_phase.png", "assets/ok_stage.png",
+        "assets/ok_stage_match2.png",
         "requirements.txt", "ssc_mathml_to_omml.xsl",
         "formatting/spec.json", "labdocx/builder.py", "Калькулятор курсовой.html",
     )):

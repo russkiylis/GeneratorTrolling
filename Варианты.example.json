@@ -42,5 +42,36 @@
       "branch": 3,
       "power_w": null
     }
+  },
+  {
+    "group": "0000",
+    "name": "Учебный пример В",
+    "variant": "3",
+    "row": 3,
+    "type": 1,
+    "params": {
+      "quartz_khz": 750,
+      "lower_mhz": 2.5,
+      "upper_mhz": 20,
+      "order": 6,
+      "step_khz": 5
+    },
+    "ag": {
+      "transistor": "КТ337",
+      "quartz_khz": 750
+    },
+    "ok": {
+      "transistor": "BLF177",
+      "lower_mhz": 2.5,
+      "upper_mhz": 20
+    },
+    "bkf": {
+      "lower_mhz": 2.5,
+      "upper_mhz": 20,
+      "filter_order": 3,
+      "overlap": 1.5,
+      "branch": 6,
+      "power_w": null
+    }
   }
 ]

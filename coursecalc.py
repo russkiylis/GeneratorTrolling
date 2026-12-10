@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Расчёт ССЧ и блока коммутируемых ФНЧ из ведомости или по заданным параметрам."""
+"""Расчёт АГ, оконечного каскада, ССЧ и блока ФНЧ по варианту или вручную."""
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -13,8 +13,11 @@ import webbrowser
 if __name__ == '__main__':
     sys.dont_write_bytecode = True
 
+import ag
 import bkf
-from figures import figure_svg
+import ok_calc
+from chapters import CHAPTERS, coursework_title
+from figures import FIGURE_KEYS, OK_IMAGES, figure_svg
 from ssc import DEFAULTS, calculate
 from variants import variants
 
@@ -22,14 +25,19 @@ from variants import variants
 HERE=Path(__file__).resolve().parent
 PAGE=HERE/'Калькулятор курсовой.html'
 DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-CHAPTER_FILES = {'ssc': 'Раздел 3 — Синтезатор сетки частот.docx',
-                 'bkf': 'Раздел 4 — Блок коммутируемых фильтров.docx'}
-COURSEWORK_FILE = 'Курсовая работа — ССЧ и БКФ.docx'
-FIGURE_KEYS = {'ssc': ('synth', 'references'),
-               'bkf': ('bkf_filter', 'bkf_response', 'bkf_nominals')}
+CHAPTER_FILES = {key: f'Раздел {number} — {title}.docx' for key, (number, _, title) in CHAPTERS.items()}
 
 
 def get_model(params, section='ssc'):
+    if section == 'ok':
+        if not isinstance(params, dict) or not {'transistor', 'lower_mhz', 'upper_mhz'} <= params.keys():
+            raise ValueError('Для ОК укажи транзистор и обе границы рабочего диапазона.')
+        from ok_report import build_report
+        result = ok_calc.calc_ok(params)
+        inputs = result.pop('inputs')
+        return {'section': 'ok', 'inputs': inputs, 'result': result, 'blocks': build_report(inputs, result)}
+    if section == 'ag':
+        return ag.calculate(params)
     if section == 'bkf':
         if not isinstance(params, dict) or not {'lower_mhz', 'upper_mhz', 'overlap', 'branch'} <= params.keys():
             raise ValueError('Для БКФ укажи границы диапазона, коэффициент перекрытия и номер фильтра.')
@@ -40,10 +48,11 @@ def get_model(params, section='ssc'):
 
 
 def get_coursework_models(params):
-    if not isinstance(params, dict) or set(params) - CHAPTER_FILES.keys():
-        raise ValueError('Передай параметры разделов ССЧ и БКФ в полях ssc и bkf.')
+    coursework_title(params)
     models = {}
-    for section, name in (('ssc', 'ССЧ'), ('bkf', 'БКФ')):
+    for section, (_, name, _) in CHAPTERS.items():
+        if section not in params:
+            continue
         try:
             models[section] = get_model(params.get(section), section)
         except ValueError as exc:
@@ -72,6 +81,12 @@ def json_data(value):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def reply_figure(self, key, model):
+        if key in OK_IMAGES:
+            self.reply(OK_IMAGES[key].read_bytes(), 'image/png')
+        else:
+            self.reply(figure_svg(key, model).encode(), 'image/svg+xml; charset=utf-8')
+
     def reply(self,body,media,status=200,download=None):
         self.send_response(status)
         self.send_header('Content-Type',media)
@@ -79,8 +94,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Content-Type-Options','nosniff')
         if download:
-            ascii_name = {CHAPTER_FILES['bkf']: 'BKF.docx', CHAPTER_FILES['ssc']: 'SSC.docx',
-                          COURSEWORK_FILE: 'Coursework.docx'}[download]
+            ascii_name = next((key.upper() + '.docx' for key, filename in CHAPTER_FILES.items()
+                               if download == filename), 'Coursework.docx')
             self.send_header('Content-Disposition',f"attachment; filename={ascii_name}; filename*=UTF-8''"+quote(download,safe=''))
         self.end_headers()
         self.wfile.write(body)
@@ -97,8 +112,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(json_data({'error':'Открой калькулятор по его локальному адресу.'}),'application/json',403)
             return
         url=urlsplit(self.path)
-        section = 'bkf' if url.path.startswith('/api/bkf/') else 'ssc'
-        prefix = '/api/bkf/' if section == 'bkf' else '/api/'
+        section = next((key for key in CHAPTERS if key != 'ssc' and url.path.startswith(f'/api/{key}/')), 'ssc')
+        prefix = '/api/' if section == 'ssc' else f'/api/{section}/'
         route = url.path.removeprefix(prefix) if url.path.startswith(prefix) else ''
         coursework = url.path == '/api/coursework/docx'
         is_figure = route.startswith('figure/') and route[7:] in FIGURE_KEYS[section]
@@ -107,6 +122,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(PAGE.read_bytes(),'text/html; charset=utf-8')
             elif url.path=='/assets/generator-trolling-icon.png':
                 self.reply((HERE/'assets'/'generator-trolling-icon.png').read_bytes(),'image/png')
+            elif url.path in {f'/assets/{name}.png' for name in OK_IMAGES}:
+                self.reply(OK_IMAGES[Path(url.path).stem].read_bytes(), 'image/png')
+            elif url.path == '/api/ag/options':
+                self.reply(json_data(ag.options()), 'application/json')
+            elif url.path == '/api/ok/options':
+                self.reply(json_data(ok_calc.options()), 'application/json')
             elif url.path=='/api/variants':
                 self.reply(json_data({'variants':variants()}),'application/json')
             elif is_figure:
@@ -114,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
                 if any(len(v)!=1 for v in values.values()):
                     raise ValueError('Ожидалось по одному значению каждого параметра.')
                 model=get_model({k:v[0] for k,v in values.items()}, section)
-                self.reply(figure_svg(route[7:],model).encode(),'image/svg+xml; charset=utf-8')
+                self.reply_figure(route[7:], model)
             else:
                 self.reply(b'','text/plain',404)
             return
@@ -136,9 +157,9 @@ class Handler(BaseHTTPRequestHandler):
                 out=Path(directory)/'section.docx'
                 make_word(model, out, coursework=coursework)
                 self.reply(out.read_bytes(), DOCX_MIME,
-                           download=COURSEWORK_FILE if coursework else CHAPTER_FILES[section])
+                           download=coursework_title(model) + '.docx' if coursework else CHAPTER_FILES[section])
         else:
-            self.reply(figure_svg(route[7:],model).encode(),'image/svg+xml; charset=utf-8')
+            self.reply_figure(route[7:], model)
 
     def dispatch(self):
         try:
@@ -179,7 +200,15 @@ def run_cli(args):
         record=next((r for r in variants() if r['group']==group and r['variant']==str(args.variant)),None)
         if record is None:
             raise ValueError('В выбранной ведомости нет этой строки варианта.')
-        if args.section == 'bkf':
+        if args.section == 'ag':
+            params = record.get('ag')
+            if not params:
+                raise ValueError('Для этой строки не указаны исходные данные АГ типа 2 в поле ag.')
+        elif args.section == 'ok':
+            params = record.get('ok')
+            if not params:
+                raise ValueError('Для этой строки нет расчёта ОК с заданным BLF177 или SD3931. Проверь поле ok в ведомости.')
+        elif args.section == 'bkf':
             params = record.get('bkf')
             if not params:
                 raise ValueError('Для этой строки нет исходных данных ФНЧ 3-го или 5-го порядка. Проверь поле bkf в ведомости.')
@@ -216,16 +245,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     modes=parser.add_subparsers(dest='mode',required=True)
     calc=modes.add_parser('calc',help='Рассчитать выбранный раздел по ведомости или своим параметрам.')
-    calc.add_argument('--section', choices=['ssc','bkf'], default='ssc', help='Раздел расчёта. По умолчанию ССЧ.')
+    calc.add_argument('--section', choices=list(CHAPTERS), default='ssc', help='Раздел расчёта. По умолчанию ССЧ.')
     calc.add_argument('--power-w',help='Мощность в согласованной нагрузке, Вт (БКФ).')
     calc.add_argument('--load-ohm',help='Волновое сопротивление согласованной линии, Ом (БКФ).')
     calc.add_argument('--group',help='Группа из Варианты.json (по умолчанию 3181).')
     calc.add_argument('--variant',type=int)
     calc.add_argument('--input',help='JSON с исходными параметрами выбранного раздела.')
     calc.add_argument('--out',help='Файл .docx или .json. Без файла формулы печатаются в терминале.')
-    combine = modes.add_parser('combine', help='Собрать один Word из сохранённых расчётов ССЧ и БКФ.')
-    combine.add_argument('--ssc', type=Path, required=True, help='JSON с готовой главой ССЧ.')
-    combine.add_argument('--bkf', type=Path, required=True, help='JSON с готовой главой БКФ.')
+    combine = modes.add_parser('combine', help='Собрать общий Word из готовых глав АГ, ОК, ССЧ и БКФ.')
+    for section, (_, short, _) in CHAPTERS.items():
+        combine.add_argument(f'--{section}', type=Path, help=f'JSON с готовой главой {short}.')
     combine.add_argument('--out', type=Path, required=True, help='Общий файл .docx.')
     server=modes.add_parser('serve',help='Открыть калькулятор в браузере')
     server.add_argument('--port',type=int,default=0,help='Локальный порт, по умолчанию — свободный')
@@ -238,8 +267,11 @@ def main():
         if args.out.suffix.lower() != '.docx':
             raise ValueError('Для общей курсовой выбери имя файла с расширением .docx.')
         models = {}
-        for section, name in (('ssc', 'ССЧ'), ('bkf', 'БКФ')):
-            source = getattr(args, section).expanduser()
+        for section, (_, name, _) in CHAPTERS.items():
+            path = getattr(args, section)
+            if path is None:
+                continue
+            source = path.expanduser()
             try:
                 models[section] = json.loads(source.read_text(encoding='utf-8-sig'))
             except (ValueError, OSError) as exc:

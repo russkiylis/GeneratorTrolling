@@ -90,11 +90,20 @@ class FilterBankTests(unittest.TestCase):
                 self.assertIn("330 пФ", blocks[-1]["text"])
                 if power is None:
                     self.assertIsNone(data["result"]["design_reactive_var"])
-                    self.assertIn("3,42 · (P_{н})/(Вт)", equations[1])
-                    self.assertIn("вар", equations[1])
+                    self.assertIn("0,00342 · (P_{н})/(Вт)", equations[1])
+                    self.assertIn("кВ·А", equations[1])
                 else:
                     self.assertAlmostEqual(data["result"]["design_reactive_var"], 341.9884)
                     self.assertIn("0,342", equations[1])
+                    self.assertIn("кВ·А", equations[1])
+
+    def test_fifth_order_symbolic_power_uses_kva_for_each_capacitor(self):
+        data = calculate(dict(DEFAULTS, filter_order=5, power_w=None))
+        formulae = [b["text"] for b in data["blocks"] if b["type"] == "formula"]
+        for label, coefficient in (("P_{Q1} = P_{Q5}", "0,003608"), ("P_{Q3}", "0,005072")):
+            with self.subTest(label=label):
+                result = next(line for line in formulae if line.startswith(label + " ≈"))
+                self.assertTrue(result.endswith(coefficient + " · (P_{н})/(Вт) кВ·А"))
 
     def test_load_and_decimal_power_reach_numeric_substitution(self):
         for impedance, capacitance, nominal in [(50, "322,07", 330), (75, "214,71", 220)]:

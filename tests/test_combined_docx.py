@@ -16,6 +16,55 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CombinedDocumentTests(unittest.TestCase):
+    def test_output_stage_stays_between_oscillator_and_synth_in_full_document(self):
+        variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[2]
+        chapters = {key: get_model(variant[key if key != "ssc" else "params"], key)
+                    for key in ("bkf", "ssc", "ok", "ag")}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "four-chapters.docx"
+            export_coursework_docx(chapters, path)
+            doc = Document(path)
+            headings = [p.text for p in doc.paragraphs if p.style.name == "Lab Heading1"]
+            self.assertEqual(headings, [f"{i}. " + chapters[key]["blocks"][0]["text"]
+                                       for i, key in enumerate(("ag", "ok", "ssc", "bkf"), 1)])
+            expected_figures = [b for model in chapters.values() for b in model["blocks"]
+                                if b["type"] == "figure"]
+            self.assertEqual(len(doc.inline_shapes), len(expected_figures))
+            captions = [p.text.split()[1] for p in doc.paragraphs if p.text.startswith("Рисунок ")]
+            self.assertEqual(captions, [str(i + 1) for i in range(len(expected_figures))])
+            self.assertTrue(doc.element.xpath(".//m:f"))
+            phase_tables = [table for table in doc.tables
+                            if any(cell.text == "0,548" for row in table.rows for cell in row.cells)]
+            self.assertEqual(len(phase_tables), 1)
+            self.assertEqual(len(phase_tables[0].rows), 5)
+            with ZipFile(path) as archive:
+                pictures = [archive.read(item) for item in archive.namelist() if item.startswith("word/media/")]
+            self.assertTrue((ROOT / "assets" / "ok_stage.png").read_bytes() in pictures)
+
+    def test_ag_as_first_chapter_with_shared_numbering(self):
+        variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[2]
+        oscillator = get_model(variant["ag"], "ag")
+        synth = get_model(variant["params"], "ssc")
+        bank = get_model(variant["bkf"], "bkf")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "course.docx"
+            export_coursework_docx({"bkf": bank, "ag": oscillator, "ssc": synth}, path)
+            document = Document(path)
+            paragraphs = [p.text for p in document.paragraphs]
+            chapters = [p for p in paragraphs if p.startswith(("1. ", "3. ", "4. "))]
+            expected = [f"{n}. " + m["blocks"][0]["text"]
+                        for n, m in ((1, oscillator), (3, synth), (4, bank))]
+            self.assertEqual(chapters, expected)
+            captions = [p.split()[1] for p in paragraphs if p.startswith("Рисунок ")]
+            self.assertEqual(captions, [str(i) for i in range(1, len(document.inline_shapes) + 1)])
+            formula_count = sum(block["type"] == "formula" for model in (oscillator, synth, bank)
+                                for block in model["blocks"])
+            self.assertEqual(len(document.element.xpath(".//m:oMathPara/m:oMath")), formula_count)
+            inline = document.element.xpath(".//w:p/m:oMath")
+            self.assertEqual(len(inline), 1)
+            self.assertEqual(document.element.xpath(".//w:p/m:oMath/m:sSub/m:e//m:t/text()"), ["C"])
+            self.assertEqual(document.element.xpath(".//w:p/m:oMath/m:sSub/m:sub//m:t/text()"), ["бл1"])
+
     def test_combined_word_contains_both_fifth_order_capacitor_calculations(self):
         variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[1]
         bank = get_model(dict(variant["bkf"], lower_mhz=5, upper_mhz=30, branch=2,

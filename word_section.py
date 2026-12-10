@@ -14,6 +14,8 @@ from docx.oxml.ns import qn
 from docx.shared import Mm, Pt
 from lxml import etree
 
+from chapters import CHAPTERS, coursework_title
+
 
 def _builder_class():
     # The section uses the public API: a full report can append to the same builder.
@@ -65,7 +67,7 @@ def _math_converter():
     return etree.XSLT(etree.parse(str(stylesheet)), access_control=etree.XSLTAccessControl.DENY_ALL)
 
 
-def _equation(builder, mathml, converter, directory, index):
+def _native_math(mathml, converter):
     safe_parser = etree.XMLParser(resolve_entities=False, load_dtd=False, no_network=True)
     source = etree.fromstring(mathml.encode("utf-8"), parser=safe_parser)
     if source.tag != "{http://www.w3.org/1998/Math/MathML}math":
@@ -79,6 +81,11 @@ def _equation(builder, mathml, converter, directory, index):
         native = native.find(qn("m:oMath"))
     if native is None or native.tag != qn("m:oMath") or not len(native):
         raise ValueError("Не удалось преобразовать формулу MathML в формат Word.")
+    return native
+
+
+def _equation(builder, mathml, converter, directory, index):
+    native = _native_math(mathml, converter)
     target = directory / f"formula-{index}.xml"
     target.write_bytes(etree.tostring(native, encoding="utf-8"))
     builder.equation(omml_file=target.relative_to(builder.asset_root), numbered=False)
@@ -102,14 +109,14 @@ def _equation(builder, mathml, converter, directory, index):
 
 def append_section(builder, model, *, chapter_number=None):
     """Append one calculated chapter, keeping the parent's global figure counter."""
-    from figures import render_figure
+    from figures import FIGURE_KEYS, OK_FIGURE_WIDTHS, render_figure
 
     blocks = model["blocks"]
     section = model.get("section", "ssc")  # Older saved SSC models predate this field.
-    if section not in ("ssc", "bkf"):
+    if section not in CHAPTERS:
         raise ValueError(f"Неизвестный раздел: {section}")
     if chapter_number is None:
-        chapter_number = 4 if section == "bkf" else 3
+        chapter_number = CHAPTERS[section][0]
     converter = _math_converter()
     section_index = 0
     with tempfile.TemporaryDirectory(prefix="chapter-assets-", dir=builder.asset_root) as temp:
@@ -132,8 +139,12 @@ def append_section(builder, model, *, chapter_number=None):
                 p.runs[0].font.size = Pt(16 if level == 1 else 14)
                 p.runs[0].font.all_caps = False
             elif kind == "paragraph":
-                text = re.sub(r"(?<=\d) (?=(?:кГц|МГц|Гц)\b)", "\u00a0", block["text"])
-                p = builder.text(text, keep_next=following in ("formula", "figure", "table"))
+                p = builder.text("", keep_next=following in ("formula", "figure", "table"))
+                for run in block.get("runs", [block["text"]]):
+                    if isinstance(run, str):
+                        p.add_run(re.sub(r"(?<=\d) (?=(?:кГц|МГц|Гц)\b)", "\u00a0", run))
+                    else:
+                        p._p.append(_native_math(run["mathml"], converter))
                 p.paragraph_format.first_line_indent = Mm(10)
             elif kind == "formula":
                 _equation(builder, block["mathml"], converter, directory, index)
@@ -147,11 +158,12 @@ def append_section(builder, model, *, chapter_number=None):
                                 paragraph.paragraph_format.keep_with_next = True
             elif kind == "figure":
                 key = block["key"]
-                if key not in ("synth", "references", "bkf_filter", "bkf_response", "bkf_nominals"):
+                if key not in FIGURE_KEYS[section]:
                     raise ValueError(f"Неизвестный рисунок: {key}")
                 path = directory / f"{key}.png"
                 render_figure(key, model, path)
-                builder.figure(path.relative_to(builder.asset_root), block["text"], width_mm=153)
+                width = OK_FIGURE_WIDTHS.get(key, 113 if key == "ag_circuit" else 153)
+                builder.figure(path.relative_to(builder.asset_root), block["text"], width_mm=width)
                 caption = builder.document.paragraphs[-1]
                 for run in caption.runs:
                     if run.text.startswith(" - "):
@@ -184,10 +196,11 @@ def export_docx(model: dict, destination: Path) -> None:
 
 def export_coursework_docx(models: dict, destination: Path) -> None:
     """Assemble saved chapter models without recalculating their report blocks."""
-    if not isinstance(models, dict) or set(models) != {"ssc", "bkf"}:
-        raise ValueError("Для общей курсовой нужны два раздела: ССЧ и БКФ.")
+    title = coursework_title(models)
     chapters = []
-    for section, name in (("ssc", "ССЧ"), ("bkf", "БКФ")):
+    for section, (_, name, _) in CHAPTERS.items():
+        if section not in models:
+            continue
         model = models[section]
         if not isinstance(model, dict) or model.get("section", "ssc") != section:
             raise ValueError(f"{name}: передана модель другого раздела или неверный формат данных.")
@@ -197,4 +210,4 @@ def export_coursework_docx(models: dict, destination: Path) -> None:
                 or blocks[0].get("type") != "heading" or not blocks[0].get("text")):
             raise ValueError(f"{name}: нужен сохранённый JSON расчёта с блоками главы.")
         chapters.append(model)
-    _write_chapters(chapters, destination, "Курсовая работа — ССЧ и БКФ")
+    _write_chapters(chapters, destination, title)

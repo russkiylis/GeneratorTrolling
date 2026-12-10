@@ -8,6 +8,12 @@ import subprocess
 import sys
 
 
+OK_FIGURE_WIDTHS = {'ok_fet': 149, 'ok_phase': 75, 'ok_stage': 156, 'ok_stage_match2': 156}
+FIGURE_KEYS = {'ag': ('ag_circuit',), 'ok': tuple(OK_FIGURE_WIDTHS),
+               'ssc': ('synth', 'references'), 'bkf': ('bkf_filter', 'bkf_response', 'bkf_nominals')}
+OK_IMAGES = {key: Path(__file__).with_name('assets') / (key + '.png') for key in OK_FIGURE_WIDTHS}
+
+
 class Drawing:
     def __init__(self, width, height, title):
         self.parts = [f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img">
@@ -283,7 +289,105 @@ def bkf_response(model):
     return d.svg()
 
 
+def ag_circuit(model):
+    """ОКГ с кварцем в обратной связи, обозначения схемы 1.5."""
+    inputs = model['inputs']
+    pnp = model['result']['polarity'].startswith('p')
+    d = Drawing(690, 563, 'Автогенератор с кварцевым резонатором в цепи обратной связи')
+
+    # Блокировка источника и общий провод.
+    d.parts.append('<circle cx="44" cy="56" r="5"/>')
+    d.line('49,56 118,56 118,370')
+    d.indexed(70,33,'E','и.к')
+    d.label(66,87,'−' if pnp else '+',27)
+    d.line('100,370 136,370')
+    d.line('100,378 136,378')
+    d.line('118,378 118,520 471,520')
+    d.indexed(104,363,'C','бл1',23,'end')
+    d.line('284,520 284,539')
+    d.line('263,539 305,539')
+
+    # Контур: C2 от источника до отвода, C1 от отвода до коллектора.
+    d.line('118,56 280,56')
+    d.line('280,40 280,72')
+    d.line('289,40 289,72')
+    d.line('289,56 555,56 555,184')
+    d.indexed(256,40,'C','2')
+    d.line('404,56 404,82')
+    d.line('385,82 423,82')
+    d.line('385,90 423,90')
+    d.line('404,90 404,204')
+    d.indexed(374,95,'C','1',23,'end')
+    d.line('118,126 187,126')
+    d.parts.append('<path d="M187 126' + 'a12 12 0 0 1 24 0' * 4 + '"/>')
+    d.line('283,126 485,126')
+    d.indexed(232,100,'L','к')
+    d.line('485,109 485,143')
+    d.line('493,109 493,143')
+    d.line('493,126 648,126',arrow=True)
+    d.indexed(504,109,'C','св')
+    # Пересечение вывода Ссв и правого провода отвода без точки.
+    d.label(645,111,'Выход',18,align='end')
+
+    # Делитель питания базы и Cбл2, соединённый с базой и общим проводом.
+    d.line('118,240 165,240')
+    d.rect(165,232,62,16)
+    d.line('227,240 363,240')
+    d.indexed(191,222,'R','1')
+    d.line('284,240 284,370')
+    d.line('266,370 302,370')
+    d.line('266,378 302,378')
+    d.line('284,378 284,520')
+    d.indexed(273,358,'C','бл2',23,'end')
+    d.line('284,328 206,328 206,410')
+    d.rect(197,410,18,62)
+    d.line('206,472 206,520')
+    d.indexed(190,446,'R','2',23,'end')
+
+    # Коллектор сверху, эмиттер снизу. Стрелка направлена к базе для p–n–p.
+    d.parts.append('<circle cx="386" cy="240" r="35"/>')
+    d.line('363,220 363,260')
+    d.line('363,231 404,209 404,204')
+    d.line('363,249 404,271 404,308')
+    direction = '395,266 374,255' if pnp else '373,254 395,266'
+    d.line(direction,arrow=True)
+    d.label(371,294, inputs['transistor'],18,align='end')
+
+    # Кварц и нейтрализующая индуктивность параллельно между отводом и эмиттером.
+    d.line('555,184 481,184 481,219')
+    d.line('464,219 498,219')
+    d.rect(461,225,40,16)
+    d.line('464,247 498,247')
+    d.line('481,247 481,308')
+    d.label(477,207,'ZQ',18,align='end')
+    d.line('555,184 555,210')
+    d.parts.append('<path d="M555 210' + 'a10 10 0 0 1 0 20' * 4 + '"/>')
+    d.line('555,290 555,308 404,308')
+    d.indexed(582,253,'L','0',23,'start')
+
+    # R4 последовательно с параллельной цепью Rэ и Cэ.
+    d.line('404,308 404,332')
+    d.rect(395,332,18,51)
+    d.indexed(382,363,'R','4',23,'end')
+    d.line('404,383 404,402')
+    d.line('363,420 363,402 471,402 471,449')
+    d.rect(354,420,18,60)
+    d.line('363,480 363,520')
+    d.indexed(386,469,'R','э',23,'start')
+    d.line('452,449 490,449')
+    d.line('452,457 490,457')
+    d.line('471,457 471,520')
+    d.indexed(491,484,'C','э',23,'start')
+    for x,y in ((118,56),(118,126),(118,240),(284,240),(284,328),
+                (404,56),(404,126),(555,184),(404,308),(481,308),(404,402),
+                (206,520),(284,520),(363,520)):
+        d.dot(x,y)
+    return d.svg()
+
+
 def figure_svg(key,model):
+    if key == "ag_circuit":
+        return ag_circuit(model)
     if key=='synth':
         return synthesizer(model)
     if key=='references':
@@ -312,6 +416,9 @@ def _windows_inkscape():
 
 
 def render_figure(key, model, destination: Path):
+    if key in OK_IMAGES:
+        shutil.copyfile(OK_IMAGES[key], destination)
+        return
     svg = figure_svg(key, model)
     try:
         from resvg_py import svg_to_bytes
