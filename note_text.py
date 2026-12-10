@@ -59,7 +59,7 @@ def add_abstract(builder, models):
 
 
 def add_intro(builder, models):
-    devices = "биполярных" if models["ok"]["inputs"]["transistor"] == "2Т950Б" else "полевых"
+    devices = "биполярных" if "beta0" in models["ok"]["result"] else "полевых"
     _heading(builder, "Введение")
     paragraphs = (
         f"Курсовая работа выполнена по дисциплине «{DISCIPLINE}» на тему «{TOPIC}».",
@@ -118,7 +118,7 @@ def add_end(builder, models):
     ag, ok, ssc, bkf = (models[key] for key in ("ag", "ok", "ssc", "bkf"))
     a, o, s, b = (model["inputs"] for model in (ag, ok, ssc, bkf))
     ar, out, grid, bank = (model["result"] for model in (ag, ok, ssc, bkf))
-    output_circuit = "коллекторной" if o["transistor"] == "2Т950Б" else "стоковой"
+    output_circuit = "коллекторной" if "beta0" in out else "стоковой"
     builder.text(
         f"Опорный автогенератор на транзисторе {a['transistor']} рассчитан на частоту "
         f"{_format(a['quartz_khz'])} кГц. При мощности кварцевого резонатора "

@@ -163,7 +163,7 @@ def append_section(builder, model, *, chapter_number=None):
                     raise ValueError(f"Неизвестный рисунок: {key}")
                 path = directory / f"{key}.png"
                 render_figure(key, model, path)
-                width = OK_FIGURE_WIDTHS.get(key, 113 if key in ("ag_circuit", "ag_tank") else 153)
+                width = OK_FIGURE_WIDTHS.get(key, 113 if key in FIGURE_KEYS["ag"] else 153)
                 builder.figure(path.relative_to(builder.asset_root), block["text"], width_mm=width)
                 caption = builder.document.paragraphs[-1]
                 for run in caption.runs:

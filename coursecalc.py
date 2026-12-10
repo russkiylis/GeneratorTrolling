@@ -238,11 +238,11 @@ def run_cli(args):
         if args.section == 'ag':
             params = record.get('ag')
             if not params:
-                raise ValueError('Для этой строки не указаны исходные данные АГ типа 2 или 3 в поле ag.')
+                raise ValueError('Для этой строки не указаны исходные данные АГ в поле ag.')
         elif args.section == 'ok':
             params = record.get('ok')
             if not params:
-                raise ValueError('Для этой строки нет расчёта ОК с заданным BLF177, SD3931 или 2Т950Б. Проверь поле ok в ведомости.')
+                raise ValueError('Для этой строки нет расчёта ОК по заданному транзистору. Проверь поле ok в ведомости.')
         elif args.section == 'bkf':
             params = record.get('bkf')
             if not params:

@@ -106,5 +106,49 @@
       "lower_mhz": 2.5,
       "upper_mhz": 40
     }
+  },
+  {
+    "group": "0000",
+    "name": "Учебный пример Д",
+    "variant": "5",
+    "row": 5,
+    "type": 1,
+    "params": {
+      "quartz_khz": 1000.0,
+      "lower_mhz": 2.5,
+      "upper_mhz": 20.0,
+      "order": 5,
+      "step_khz": 5.0
+    },
+    "bkf": {
+      "lower_mhz": 2.5,
+      "upper_mhz": 20.0,
+      "overlap": 1.7,
+      "branch": 4,
+      "power_w": null,
+      "filter_order": 3
+    },
+    "ag": {
+      "transistor": "КТ326",
+      "quartz_khz": 1000.0,
+      "oscillator_type": 1,
+      "peak_ma": 6,
+      "re_ohm": 1000,
+      "rd_lower_factor": 50,
+      "rd_upper_factor": 4,
+      "rd_ohm": 3200,
+      "c1_nf": 1.8,
+      "c2_nf": 3.3,
+      "c3_nf": 1.3,
+      "ldr_uh": 390,
+      "r1_ohm": 8200,
+      "r2_ohm": 5600,
+      "ce_nf": 150
+    },
+    "ok": {
+      "transistor": "2Т971А",
+      "lower_mhz": 2.5,
+      "upper_mhz": 20.0
+    }
   }
 ]

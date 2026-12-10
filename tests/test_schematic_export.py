@@ -96,3 +96,37 @@ class SchematicExportTests(unittest.TestCase):
             models['ag'] = get_schematic_models(dict(sections, ag=dict(sections['ag'], r1_ohm=80)))['ag']
             with self.assertRaisesRegex(ValueError, 'нагрузку контура'):
                 write_schematics(models, self.student, path)
+
+    def test_crystal_between_collector_and_base_and_corrected_bipolar_stage(self):
+        catalog = Path(__file__).resolve().parents[1] / 'Варианты.example.json'
+        row = next(r for r in json.loads(catalog.read_text(encoding='utf-8'))
+                   if (r.get('ok') or {}).get('transistor') == '2Т971А')
+        sections = {k: row['params' if k == 'ssc' else k] for k in ('ag', 'ok', 'ssc', 'bkf')}
+        sections['ag'] = dict(sections['ag'], r3_ohm=120)
+        models = get_schematic_models(sections)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'drawings.zip'
+            write_schematics(models, self.student, path)
+            with ZipFile(path) as archive:
+                self.assertIsNone(archive.testzip())
+                pdf = PdfReader(BytesIO(archive.read('Схемы АГ и ОК с перечнями.pdf')))
+                self.assertEqual(len(pdf.pages), 4)
+                for index, (name, unit) in enumerate((('АГ', 'ag'), ('ОК', 'ok'))):
+                    native = archive.read(f'{name}/{name}.kicad_sch').decode()
+                    parts = build_parts(unit, models[unit])
+                    by_ref = {p['ref']: p for p in parts}
+                    if unit == 'ag':
+                        self.assertEqual(by_ref['R3']['value'], '120 Ом')
+                        self.assertEqual(by_ref['ZQ1']['value'], '999,985 кГц')
+                    else:
+                        self.assertEqual(by_ref['R3']['value'], '10 Ом')
+                        self.assertEqual(by_ref['C7']['value'], '110 нФ')
+                        self.assertEqual(by_ref['C10']['value'], '470 нФ')
+                    word = Document(BytesIO(archive.read(f'{name}/{name} — перечень элементов.docx')))
+                    printed = pdf.pages[2 * index + 1].extract_text()
+                    editable = ''.join(word._element.xpath('//w:t/text()'))
+                    for part in parts:
+                        with self.subTest(unit=name, ref=part['ref']):
+                            self.assertIn(part['name'], native)
+                            self.assertIn(part['name'], editable)
+                            self.assertIn(part['name'], printed)

@@ -1,4 +1,4 @@
-"""Опорные автогенераторы с кварцем в обратной связи (тип 2) и в контуре (тип 3)."""
+"""Опорные генераторы с кварцевым резонатором трёх типов."""
 
 import math
 from decimal import Decimal
@@ -18,7 +18,7 @@ _TRANSISTOR_ROWS = {
     "КТ306": ("n–p–n", 500, 650, 0.03, 50, 0.60, 3,    300, 15, 4,    30, 200),
     "КТ316": ("n–p–n", 600, 800, 0.03, 40, 0.60, 4.5,  100, 10, 4,    60, 250),
     "КТ324": ("n–p–n", 600, 800, 0.03, 40, 0.60, 3.75, 100, 10, 4,    20, 25),
-    "КТ326": ("n–p–n", 450, 900, 0.03, 60, 0.60, 4,     80, 15, 4,    50, 250),
+    "КТ326": ("p–n–p", 450, 900, 0.03, 60, 0.60, 4,     80, 15, 4,    50, 250),
     "КТ337": ("p–n–p", 500, 600, 0.05, 50, 0.60, 6,     60,  6, 4,    30, 150),
 }
 TRANSISTORS = {name: dict(zip(_TRANSISTOR_FIELDS, row)) for name, row in _TRANSISTOR_ROWS.items()}
@@ -58,12 +58,45 @@ TANK_NOMINAL_LABELS = {
     "re_ohm": "Rэ", "ldr_uh": "Lдр", "r2_ohm": "R₂", "r1_ohm": "R₁",
     "ce_nf": "Cэ", "cr_nf": "Cр", "cb_nf": "Cбл", "cc_nf": "Cсв",
 }
+# Для схемы между коллектором и базой резонатор на частоте генерации
+# должен иметь индуктивный характер. fг (кГц) → f последовательного резонанса.
+COLLECTOR_BASE_QUARTZ = {
+    1000: 999.985, 1500: 1499.972, 2000: 1999.970, 3000: 2999.955,
+    4000: 3999.931, 5000: 4999.920, 8000: 7999.930,
+}
+COLLECTOR_BASE_DEFAULTS = {
+    "transistor": "КТ326", "quartz_khz": 1000, "theta_deg": 80, "peak_ma": None,
+    "ft_mhz": None, "ek_v": None, "re_factor": 75, "rd_ohm": None,
+    "rd_lower_factor": 25, "rd_upper_factor": 5, "load_ohm": 500,
+}
+COLLECTOR_BASE_LABELS = {
+    "c1_nf": "C₁", "c2_nf": "C₂", "c3_nf": "C₃", "ldr_uh": "Lдр", "re_ohm": "Rэ",
+    "r1_ohm": "R₁", "r2_ohm": "R₂", "r3_ohm": "R₃", "ce_nf": "Cэ", "cb_nf": "Cбл", "cc_nf": "Cсв",
+}
+_CONFIGS = {
+    1: (COLLECTOR_BASE_DEFAULTS, COLLECTOR_BASE_LABELS),
+    2: (DEFAULTS, NOMINAL_LABELS),
+    3: (TANK_DEFAULTS, TANK_NOMINAL_LABELS),
+}
+
+
+def collector_base_choices(transistor, frequency):
+    """Выбор деталей для проверенной схемы на 1 МГц, редактируемый в форме."""
+    if transistor == "КТ326" and frequency == 1000:
+        return dict(peak_ma=6, re_ohm=1000, rd_lower_factor=50, rd_upper_factor=4,
+                    rd_ohm=3200, c1_nf=1.8, c2_nf=3.3, c3_nf=1.3, ldr_uh=390,
+                    r1_ohm=8200, r2_ohm=5600, ce_nf=150)
+    return {}
+
+
 _FIELD_LABELS = {
     "quartz_khz": "Частота кварца, кГц", "theta_deg": "Угол отсечки θ, °",
     "peak_ma": "Амплитуда импульса iкm, мА", "ft_mhz": "Граничная частота fт, МГц",
     "tap_ratio": "Отношение R′эк/Rкв", "q": "Добротность Qк", "ek_v": "Напряжение Eк, В",
     "re_factor": "Коэффициент при выборе Rэ", "divider_factor": "Отношение Iдел/Iб0",
-    "load_ohm": "Сопротивление нагрузки Rн, Ом", **NOMINAL_LABELS, **TANK_NOMINAL_LABELS,
+    "rd_lower_factor": "Множитель при X₂", "rd_upper_factor": "Множитель при Rэ",
+    "rd_ohm": "Сопротивление делителя Rд", "load_ohm": "Сопротивление нагрузки Rн, Ом",
+    **NOMINAL_LABELS, **TANK_NOMINAL_LABELS, **COLLECTOR_BASE_LABELS,
 }
 
 
@@ -71,8 +104,9 @@ def options():
     """Справочники и начальные настройки для формы АГ."""
     return {
         "transistors": TRANSISTORS, "quartz": {str(k): v for k, v in QUARTZ.items()},
-        "defaults_by_type": {2: DEFAULTS.copy(), 3: TANK_DEFAULTS.copy()},
-        "nominal_labels_by_type": {2: NOMINAL_LABELS.copy(), 3: TANK_NOMINAL_LABELS.copy()},
+        "collector_base_quartz": {str(k): fq for k, fq in COLLECTOR_BASE_QUARTZ.items()},
+        "defaults_by_type": {k: d.copy() for k, (d, _) in _CONFIGS.items()},
+        "nominal_labels_by_type": {k: labels.copy() for k, (_, labels) in _CONFIGS.items()},
         "defaults": DEFAULTS.copy(), "nominal_series": {k: list(E24) for k in ("r", "c", "l")},
     }
 
@@ -92,17 +126,17 @@ def _number(raw, key, default=None):
 
 
 def _parameters(params):
-    if not isinstance(params, dict) or str(params.get("oscillator_type", 2)) not in ("2", "3"):
-        raise ValueError("Поддерживаются ОКГ типов 2 и 3.")
+    if not isinstance(params, dict) or str(params.get("oscillator_type", 2)) not in ("1", "2", "3"):
+        raise ValueError("Поддерживаются ОКГ типов 1, 2 и 3.")
     topology = int(params.get("oscillator_type", 2))
-    defaults, labels = (TANK_DEFAULTS, TANK_NOMINAL_LABELS) if topology == 3 else (DEFAULTS, NOMINAL_LABELS)
+    defaults, labels = _CONFIGS[topology]
     if set(params) - {"oscillator_type"} - defaults.keys() - labels.keys():
         raise ValueError(f"Проверь названия полей расчёта ОКГ типа {topology}.")
     transistor = params.get("transistor", defaults["transistor"])
     if not isinstance(transistor, str) or transistor.strip().upper() not in TRANSISTORS:
         raise ValueError("Выбери транзистор из таблицы 1.1 пособия.")
     values = {"transistor": transistor.strip().upper()}
-    if topology == 3:
+    if topology != 2:
         values["oscillator_type"] = topology
     for key, default in defaults.items():
         if key != "transistor":
@@ -110,7 +144,9 @@ def _parameters(params):
     for key in labels:
         if key in params:
             values[key] = _number(params[key], key)
-    if values["quartz_khz"] not in QUARTZ:
+    if topology == 1 and values["quartz_khz"] not in COLLECTOR_BASE_QUARTZ:
+        raise ValueError("Для заданной частоты генерации нет кварца с требуемой расстройкой в таблице 1.3.")
+    if topology != 1 and values["quartz_khz"] not in QUARTZ:
         raise ValueError("Выбери частоту кварца из таблицы 1.3 пособия, в кГц.")
     device = TRANSISTORS[values["transistor"]]
     if values["ek_v"] is not None and values["ek_v"] > device["uc_limit_v"]:
@@ -122,6 +158,7 @@ def _parameters(params):
     for key, low, high in (
         ("theta_deg", 80, 100), ("q", 50, 100), ("tap_ratio", 1 / 5, 1 / 3),
         ("re_factor", 50, 100), ("divider_factor", 5, 10),
+        ("rd_lower_factor", 20, 50), ("rd_upper_factor", 4, 6),
         ("ft_mhz", device["ft_min_mhz"], device["ft_max_mhz"]),
     ):
         if key in values and not low <= values[key] <= high:
@@ -285,7 +322,10 @@ def calculate(params):
     from ag_report import build_report
     inputs = _parameters(params)
     try:
-        if inputs.get("oscillator_type") == 3:
+        if inputs.get("oscillator_type") == 1:
+            from ag_collector_base import collector_base_model
+            result = collector_base_model(inputs)
+        elif inputs.get("oscillator_type") == 3:
             from ag_tank import tank_model
             result = tank_model(inputs)
         else:

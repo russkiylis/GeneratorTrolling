@@ -14,6 +14,11 @@ _DEVICES = {
     "2Т950Б": dict(ec_v=65 / 2, umax_v=65, i0max_a=7, ft_mhz=120, beta0=55,
                    le_nh=2.1, lb_nh=2.3, lk_nh=4, ck_pf=165, rb_ohm=0.5,
                    ron_ohm=1, sgr_ref=None, rth=1.75, tj_c=200),
+    # В строке 2Т971А приложения 1 нет β₀ и rб. Это выбранные
+    # параметры модели, отмеченные в тексте расчёта, а не паспортные данные.
+    "2Т971А": dict(ec_v=50 / 2, umax_v=50, i0max_a=17, ft_mhz=390, beta0=50,
+                   beta0_assumed=True, le_nh=0.2, lb_nh=0.6, lk_nh=0.1,
+                   ck_pf=65, rb_ohm=0.5, ron_ohm=0.2, sgr_ref=None, rth=0.60, tj_c=160),
     "BLF177": dict(ec_v=50, s=6.2, sgr_ref=None, ron_ohm=0.2, ci_pf=480,
                    co_pf=190, cr_pf=14, tj_c=200, rth=0.8, imax_a=16,
                    umax_v=125, ugmax_v=20, threshold_min_v=2, threshold_max_v=4.5),
@@ -24,6 +29,8 @@ _DEVICES = {
 _PROFILES = {
     "2Т950Б": dict(lower_mhz=2.5, upper_mhz=40, case_c=60, w1_ohm=9.4,
                    w2_ohm=9.4, load_ohm=75),
+    "2Т971А": dict(lower_mhz=2.5, upper_mhz=20, case_c=60, w1_ohm=3.2,
+                   w2_ohm=6.3, load_ohm=50),
     "BLF177": dict(lower_mhz=2.5, upper_mhz=20, case_c=60, w1_ohm=6.3,
                    ripple_db=0.25, li0_nh=1, load_ohm=50),
     "SD3931": dict(lower_mhz=1.5, upper_mhz=20, case_c=70, w1_ohm=37.5,
@@ -50,7 +57,7 @@ _LABELS = {"lower_mhz": "нижняя частота", "upper_mhz": "верхн�
 
 def default_inputs(transistor="BLF177"):
     if not isinstance(transistor, str) or transistor.strip().upper() not in _DEVICES:
-        raise ValueError("Для этого транзистора нет расчёта ОК. Поддерживаются BLF177, SD3931 и 2Т950Б.")
+        raise ValueError("Для этого транзистора нет расчёта ОК. Доступны " + ", ".join(_DEVICES) + ".")
     name = transistor.strip().upper()
     return {"transistor": name, **_PROFILES[name]}
 
@@ -292,15 +299,19 @@ def _bjt_input(v, d, output):
 def _bjt_decoupling(v, phase):
     wn = math.tau * v["lower_mhz"]
     lrk_min, lrb_min = v["w1_ohm"] / wn, v["w2_ohm"] / wn
-    lrk, lrb = _decoupling_nominal(lrk_min, 47), _decoupling_nominal(lrb_min, 47)
+    # Предпочтительные номиналы принятой схемы. При другой нижней частоте
+    # номиналы пересчитываются с тем же запасом по реактивному сопротивлению.
+    choke, bypass, base_coupling = (4.7, 100, 100) if v["transistor"] == "2Т971А" else (47, 2.2, 220)
+    lrk = _decoupling_nominal(lrk_min, choke)
+    lrb = _decoupling_nominal(lrb_min, choke)
     cr_min = 1000 / (wn * v["w1_ohm"])
     cbk_min, cbb_min = 1000 / (wn**2 * lrk), 1000 / (wn**2 * lrb)
     crb_min = 1000 / (wn * phase["rbal_ohm"])
     return dict(wn_mrad_s=wn, lrk_min_uh=lrk_min, lrb_min_uh=lrb_min, lrk_uh=lrk, lrb_uh=lrb,
                 cr_min_nf=cr_min, cr_nf=_decoupling_nominal(cr_min, 470),
-                cbk_min_nf=cbk_min, cbk_nf=_decoupling_nominal(cbk_min, 2.2),
-                cbb_min_nf=cbb_min, cbb_nf=_decoupling_nominal(cbb_min, 2.2),
-                crb_min_nf=crb_min, crb_nf=_decoupling_nominal(crb_min, 220) if phase["rkor_ohm"] is not None else None)
+                cbk_min_nf=cbk_min, cbk_nf=_decoupling_nominal(cbk_min, bypass),
+                cbb_min_nf=cbb_min, cbb_nf=_decoupling_nominal(cbb_min, bypass),
+                crb_min_nf=crb_min, crb_nf=_decoupling_nominal(crb_min, base_coupling) if phase["rkor_ohm"] is not None else None)
 
 
 def calc_ok(params):
@@ -309,7 +320,7 @@ def calc_ok(params):
     device = _DEVICES[v["transistor"]]
     try:
         output = _output(v, device)
-        if v["transistor"] == "2Т950Б":
+        if "beta0" in device:
             phase = _bjt_input(v, device, output)
             decoupling = _bjt_decoupling(v, phase)
             output["stage_figure"] = "ok_bjt_stage"

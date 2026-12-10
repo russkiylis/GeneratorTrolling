@@ -1,0 +1,1839 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "51a6dcc9-6724-5bdb-96f0-da57ffd1a005")
+	(paper "A4" portrait)
+	(title_block
+		(title "Опорный кварцевый генератор\nСхема электрическая\nпринципиальная")
+		(company "СПбГЭТУ «ЛЭТИ»\nКафедра РЭС")
+		(comment 1 "@@CODE@@")
+		(comment 2 "@@STUDENT@@")
+		(comment 3 "@@TEACHER@@")
+	)
+	(lib_symbols
+		(symbol "LETI_AG:CH"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "CH"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "CH_0_1"
+				(polyline
+					(pts
+						(xy -0.6731 -2.667) (xy -0.6731 2.667)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.6731 -2.667) (xy 0.6731 2.667)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "CH_1_1"
+				(polyline (pts (xy -6.35 0) (xy -0.6731 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at -6.35 0 0)
+					(length 5.6769)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 6.35 0) (xy 0.6731 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 6.35 0 180)
+					(length 5.6769)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+
+
+(embedded_fonts yes)
+@@FONT_BLOCK@@
+)
+		(symbol "LETI_AG:CV"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "CV"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "CV_0_1"
+				(polyline
+					(pts
+						(xy 2.667 0.6731) (xy -2.667 0.6731)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.667 -0.6731) (xy -2.667 -0.6731)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "CV_1_1"
+				(polyline (pts (xy 0 6.35) (xy 0 0.6731)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 6.35 270)
+					(length 5.6769)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 0 -6.35) (xy 0 -0.6731)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 -6.35 90)
+					(length 5.6769)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:Common"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board no)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "Common"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "Common_0_1"
+				(polyline
+					(pts
+						(xy -2.9845 -1.905) (xy 2.9845 -1.905)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 -1.905)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Common_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:LH"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "L"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "LH"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "LH_0_1"
+				(arc
+					(start -5.08 0)
+					(mid -3.81 1.27)
+					(end -2.54 0)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -2.54 0)
+					(mid -1.27 1.27)
+					(end 0 0)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 0)
+					(mid 1.27 1.27)
+					(end 2.54 0)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 2.54 0)
+					(mid 3.81 1.27)
+					(end 5.08 0)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "LH_1_1"
+				(polyline (pts (xy -6.35 0) (xy -5.08 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at -6.35 0 0)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 6.35 0) (xy 5.08 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 6.35 0 180)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:LV"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "L"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "LV"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "LV_0_1"
+				(arc
+					(start 0 2.54)
+					(mid -1.27 3.81)
+					(end 0 5.08)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 0)
+					(mid -1.27 1.27)
+					(end 0 2.54)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 -2.54)
+					(mid -1.27 -1.27)
+					(end 0 0)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 -5.08)
+					(mid -1.27 -3.81)
+					(end 0 -2.54)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "LV_1_1"
+				(polyline (pts (xy 0 6.35) (xy 0 5.08)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 6.35 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 0 -6.35) (xy 0 -5.08)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 -6.35 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:PNP"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "VT"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "PNP"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "PNP_0_1"
+				(polyline
+					(pts
+						(xy -5.842 0) (xy -2.54 0)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 3.429) (xy -2.54 -3.429)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 1.651) (xy 5.08 6.096) (xy 5.08 7.62)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 -1.651) (xy 5.08 -6.096) (xy 5.08 -7.62)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.143 -2.4638) (xy 1.9685 -2.9337) (xy 0.9271 -4.8006) (xy -1.143 -2.4638)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(circle
+					(center 0 0)
+					(radius 5.842)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PNP_1_1"
+				(polyline (pts (xy -10.16 0) (xy -5.842 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin input line
+					(at -10.16 0 0)
+					(length 4.318)
+					(name "Б"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "Б"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 5.08 10.16) (xy 5.08 7.62)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 5.08 10.16 270)
+					(length 2.54)
+					(name "К"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "К"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 5.08 -10.16) (xy 5.08 -7.62)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 5.08 -10.16 90)
+					(length 2.54)
+					(name "Э"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "Э"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:Quartz"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "ZQ"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "Quartz"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "Quartz_0_1"
+				(rectangle
+					(start -2.794 1.4605)
+					(end 2.794 -1.4605)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 2.286) (xy 2.54 2.286)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 -2.286) (xy 2.54 -2.286)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Quartz_1_1"
+				(polyline (pts (xy 0 6.35) (xy 0 2.286)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 6.35 270)
+					(length 4.064)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 0 -6.35) (xy 0 -2.286)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 -6.35 90)
+					(length 4.064)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:RH"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "RH"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "RH_0_1"
+				(rectangle
+					(start -3.683 1.3335)
+					(end 3.683 -1.3335)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "RH_1_1"
+				(polyline (pts (xy -6.35 0) (xy -3.683 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at -6.35 0 0)
+					(length 2.667)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 6.35 0) (xy 3.683 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 6.35 0 180)
+					(length 2.667)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:RV"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "RV"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "RV_0_1"
+				(rectangle
+					(start -1.3335 3.683)
+					(end 1.3335 -3.683)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "RV_1_1"
+				(polyline (pts (xy 0 6.35) (xy 0 3.683)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 6.35 270)
+					(length 2.667)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy 0 -6.35) (xy 0 -3.683)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at 0 -6.35 90)
+					(length 2.667)
+					(name ""
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "LETI_AG:Terminals"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "X"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Value" "Terminals"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(face "LETI Draft A")
+						(size 3.4 3.4)
+					 (color 0 0 0 1))
+				)
+			)
+			(property "Description" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					 (color 0 0 0 1))
+				)
+			)
+			(symbol "Terminals_0_1"
+				(rectangle
+					(start 0 15.875)
+					(end 29.21 -9.525)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 9.525) (xy 29.21 9.525)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 3.175) (xy 29.21 3.175)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -3.175) (xy 29.21 -3.175)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 8.89 15.875) (xy 8.89 -9.525)
+					)
+					(stroke
+						(width 0.55)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(text "Конт."
+					(at 4.445 12.7 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+				(text "1"
+					(at 4.445 6.35 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+				(text "2"
+					(at 4.445 0 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+				(text "3"
+					(at 4.445 -6.35 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+				(text "Цепь"
+					(at 19.05 12.7 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+				(text "@@SUPPLY@@"
+					(at 19.05 6.35 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+				(text "Выход"
+					(at 19.05 0 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+				(text "Общий"
+					(at 19.05 -6.35 0)
+					(effects
+						(font
+							(face "LETI Draft A")
+							(size 3.15 3.15)
+							(italic yes)
+						 (color 0 0 0 1))
+					)
+				)
+			)
+			(symbol "Terminals_1_1"
+				(polyline (pts (xy -2.54 6.35) (xy 0 6.35)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin power_out line
+					(at -2.54 6.35 0)
+					(length 2.54)
+					(name "-Еп"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy -2.54 0) (xy 0 0)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin passive line
+					(at -2.54 0 0)
+					(length 2.54)
+					(name "Выход"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+				(polyline (pts (xy -2.54 -6.35) (xy 0 -6.35)) (stroke (width 0.55) (type default)) (fill (type none)))
+(pin power_out line
+					(at -2.54 -6.35 0)
+					(length 2.54)
+					(name "Общий"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.8 1.8)
+							 (color 0 0 0 1))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	)
+	(wire (pts (xy 165.1 62.23) (xy 39.37 62.23)) (stroke (width 0.55) (type default)) (uuid "b8459714-d405-5023-bb5d-52c6b03f2f65"))
+	(wire (pts (xy 39.37 62.23) (xy 39.37 92.71)) (stroke (width 0.55) (type default)) (uuid "16498f3c-dfb7-58d8-97f2-63300bd8048b"))
+	(wire (pts (xy 39.37 92.71) (xy 39.37 129.54)) (stroke (width 0.55) (type default)) (uuid "9a74ab05-d0f1-5f8e-ae25-7e1bc6b841db"))
+	(wire (pts (xy 39.37 92.71) (xy 58.42 92.71)) (stroke (width 0.55) (type default)) (uuid "8a666c80-a7cc-51e4-b9c9-5a99ca17852c"))
+	(wire (pts (xy 58.42 92.71) (xy 68.58 92.71)) (stroke (width 0.55) (type default)) (uuid "fe98c227-6294-5df8-9fd2-4a42c8684c31"))
+	(wire (pts (xy 58.42 92.71) (xy 58.42 109.22)) (stroke (width 0.55) (type default)) (uuid "8bcdd5dd-aab6-5125-8996-517c5f354af4"))
+	(wire (pts (xy 58.42 121.92) (xy 58.42 142.24)) (stroke (width 0.55) (type default)) (uuid "91ec43e8-d974-588a-a83c-098c3bb3ed19"))
+	(wire (pts (xy 58.42 142.24) (xy 58.42 160.02)) (stroke (width 0.55) (type default)) (uuid "3d771e53-8272-5040-9981-601331bf710a"))
+	(wire (pts (xy 58.42 142.24) (xy 67.31 142.24)) (stroke (width 0.55) (type default)) (uuid "f2bc0f6f-6a77-5db7-b8e1-4c146e7833a8"))
+	(wire (pts (xy 80.01 142.24) (xy 90.17 142.24)) (stroke (width 0.55) (type default)) (uuid "285eb476-c1c4-51aa-9b22-b963d285eb9b"))
+	(wire (pts (xy 90.17 142.24) (xy 104.14 142.24)) (stroke (width 0.55) (type default)) (uuid "a3f55eee-5799-5d46-899b-eaead194cb00"))
+	(wire (pts (xy 90.17 128.27) (xy 90.17 142.24)) (stroke (width 0.55) (type default)) (uuid "c8e81fb6-0000-56f4-82a1-90611e128a77"))
+	(wire (pts (xy 90.17 142.24) (xy 90.17 160.02)) (stroke (width 0.55) (type default)) (uuid "4fd99580-4a9e-5f64-b372-08a4a6171842"))
+	(wire (pts (xy 81.28 92.71) (xy 90.17 92.71)) (stroke (width 0.55) (type default)) (uuid "1b8b7920-48a6-5b35-ba0b-64dc0beabf51"))
+	(wire (pts (xy 90.17 92.71) (xy 119.38 92.71)) (stroke (width 0.55) (type default)) (uuid "644fd9f2-d97c-512d-90b6-44ecc7a06055"))
+	(wire (pts (xy 119.38 92.71) (xy 134.62 92.71)) (stroke (width 0.55) (type default)) (uuid "22bf2ad1-9517-5c1b-a156-c783bda4aae4"))
+	(wire (pts (xy 134.62 92.71) (xy 139.7 92.71)) (stroke (width 0.55) (type default)) (uuid "cbecfb43-49c6-540d-9dd9-d09652b35aab"))
+	(wire (pts (xy 90.17 92.71) (xy 90.17 97.79)) (stroke (width 0.55) (type default)) (uuid "f8d60728-be10-5477-9a6a-faa0cb539d4b"))
+	(wire (pts (xy 90.17 110.49) (xy 90.17 115.57)) (stroke (width 0.55) (type default)) (uuid "da1fa0bc-2dc3-5b02-b86b-a4928f67f903"))
+	(wire (pts (xy 119.38 92.71) (xy 119.38 132.08)) (stroke (width 0.55) (type default)) (uuid "8c5bd2bc-75f8-5ff2-9170-edaec26bf047"))
+	(wire (pts (xy 134.62 92.71) (xy 134.62 129.54)) (stroke (width 0.55) (type default)) (uuid "05c1c7f9-ee3a-53c5-b715-ab5d8359af30"))
+	(wire (pts (xy 152.4 92.71) (xy 152.4 68.58)) (stroke (width 0.55) (type default)) (uuid "2d4f8cef-008a-58ab-826c-e4659a20e4d8"))
+	(wire (pts (xy 152.4 68.58) (xy 165.1 68.58)) (stroke (width 0.55) (type default)) (uuid "ba953b84-8491-50bc-a58f-cc487f99d45c"))
+	(wire (pts (xy 165.1 74.93) (xy 160.02 74.93)) (stroke (width 0.55) (type default)) (uuid "2f833f74-3ff3-5c80-b95e-1dbf6b42ddcd"))
+	(wire (pts (xy 160.02 74.93) (xy 160.02 85.09)) (stroke (width 0.55) (type default)) (uuid "4b229d8e-37d1-5b31-b0dd-9af7d59a771c"))
+	(wire (pts (xy 119.38 152.4) (xy 119.38 156.21)) (stroke (width 0.55) (type default)) (uuid "7d60fea5-10f7-5096-a6f6-dd5acf95283f"))
+	(wire (pts (xy 119.38 156.21) (xy 115.57 156.21)) (stroke (width 0.55) (type default)) (uuid "8f3febc6-471b-5a3d-ad45-f5a70f086235"))
+	(wire (pts (xy 115.57 156.21) (xy 115.57 160.02)) (stroke (width 0.55) (type default)) (uuid "9241baf7-991c-599d-aa11-a235220a6ea1"))
+	(wire (pts (xy 119.38 156.21) (xy 130.81 156.21)) (stroke (width 0.55) (type default)) (uuid "f7c1c444-d49c-5b97-bae5-ec0d7198e0ab"))
+	(wire (pts (xy 130.81 156.21) (xy 130.81 160.02)) (stroke (width 0.55) (type default)) (uuid "9f71d4ea-a2dc-5ad2-93b2-0689c88654b9"))
+	(wire (pts (xy 39.37 142.24) (xy 39.37 186.69)) (stroke (width 0.55) (type default)) (uuid "992a0467-7567-5e78-a159-aef2a228269a"))
+	(wire (pts (xy 39.37 186.69) (xy 58.42 186.69)) (stroke (width 0.55) (type default)) (uuid "a1c1be05-122f-5297-aed7-7b652d77bd3c"))
+	(wire (pts (xy 58.42 186.69) (xy 90.17 186.69)) (stroke (width 0.55) (type default)) (uuid "194878d8-32ec-51f8-898e-546c92e48ade"))
+	(wire (pts (xy 90.17 186.69) (xy 115.57 186.69)) (stroke (width 0.55) (type default)) (uuid "cc934d2a-39c5-5cb9-970c-305894e47178"))
+	(wire (pts (xy 115.57 186.69) (xy 130.81 186.69)) (stroke (width 0.55) (type default)) (uuid "4c6379e3-8fb2-53b3-a10f-14633546475b"))
+	(wire (pts (xy 130.81 186.69) (xy 134.62 186.69)) (stroke (width 0.55) (type default)) (uuid "15b11fe9-8e75-5577-b47a-ab82ad0e300f"))
+	(wire (pts (xy 134.62 186.69) (xy 134.62 142.24)) (stroke (width 0.55) (type default)) (uuid "20f6f56b-600e-586f-9f93-6c8ea0a484d1"))
+	(wire (pts (xy 58.42 172.72) (xy 58.42 186.69)) (stroke (width 0.55) (type default)) (uuid "c273d89b-b3f4-555f-8dd2-9b8b9d96bdc1"))
+	(wire (pts (xy 90.17 172.72) (xy 90.17 186.69)) (stroke (width 0.55) (type default)) (uuid "310473d3-3e1e-5c4f-b400-45f4e7397e3b"))
+	(wire (pts (xy 90.17 186.69) (xy 90.17 194.31)) (stroke (width 0.55) (type default)) (uuid "f72c87df-3b6f-59b5-85b1-a0ea6a8329c3"))
+	(wire (pts (xy 115.57 172.72) (xy 115.57 186.69)) (stroke (width 0.55) (type default)) (uuid "ce70dcd6-748e-537c-85e3-64ab8a8cb84d"))
+	(wire (pts (xy 130.81 172.72) (xy 130.81 186.69)) (stroke (width 0.55) (type default)) (uuid "c14e3a21-91f3-5c9d-a802-5e76a6b535fc"))
+	(junction (at 39.37 92.71) (diameter 1.1) (color 0 0 0 0) (uuid "3785b8c9-19f8-5b6b-a24a-eae9ea0a1b83"))
+	(junction (at 58.42 92.71) (diameter 1.1) (color 0 0 0 0) (uuid "a8095e93-d991-51d5-9966-e20c47ae179c"))
+	(junction (at 58.42 142.24) (diameter 1.1) (color 0 0 0 0) (uuid "c72b1a6b-1e60-5cc8-a453-c623aac16fcd"))
+	(junction (at 58.42 186.69) (diameter 1.1) (color 0 0 0 0) (uuid "9fcd4acf-d654-5270-bc95-daf83492a0f3"))
+	(junction (at 90.17 92.71) (diameter 1.1) (color 0 0 0 0) (uuid "3b611dc4-1636-51a5-b8c7-c9eee86f630f"))
+	(junction (at 90.17 142.24) (diameter 1.1) (color 0 0 0 0) (uuid "803406be-dcca-5509-815b-224d3121320c"))
+	(junction (at 90.17 186.69) (diameter 1.1) (color 0 0 0 0) (uuid "60ca7d0a-491a-50c7-92ae-e7ca094acd06"))
+	(junction (at 115.57 186.69) (diameter 1.1) (color 0 0 0 0) (uuid "b3536e95-5832-5323-aa90-f7313dc03488"))
+	(junction (at 119.38 92.71) (diameter 1.1) (color 0 0 0 0) (uuid "3a3f7955-d2bb-59a3-9a19-91ffbb138d11"))
+	(junction (at 119.38 156.21) (diameter 1.1) (color 0 0 0 0) (uuid "80cf6a0c-6ee9-5b9b-a0a9-becc2e7e15dc"))
+	(junction (at 130.81 186.69) (diameter 1.1) (color 0 0 0 0) (uuid "fce762b3-5d2e-5ca6-a719-6b761224c9e3"))
+	(junction (at 134.62 92.71) (diameter 1.1) (color 0 0 0 0) (uuid "907189a1-646c-5ea6-8050-0a2ce892d4bc"))
+	(symbol (lib_id "LETI_AG:Terminals") (at 167.64 68.58 0) (unit 1) (in_bom no) (on_board yes) (uuid "70d6883f-f2cc-5c2d-98fd-ee3ebc2ab911")
+		(property "Reference" "X1" (at 182.88 49.53 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "Контакты" (at 167.64 68.58 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 167.64 68.58 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 167.64 68.58 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "1cd92edb-800f-5b9f-a14a-029a0d3254bb"))
+		(pin "2" (uuid "078fc2e2-e0b0-5195-b69d-02f99cd3769c"))
+		(pin "3" (uuid "6c87cf19-9ee2-515c-94f9-a189ac58a72e"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "X1") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:Common") (at 160.02 85.09 0) (unit 1) (in_bom no) (on_board no) (uuid "f06cd11a-4439-5534-ae21-b51aab18716d")
+		(property "Reference" "#PWR01" (at 160.02 85.09 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "Общий" (at 160.02 85.09 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 160.02 85.09 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 160.02 85.09 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "ffaed310-95a4-5cf8-922f-7bdf1e3b948d"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "#PWR01") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:Common") (at 90.17 194.31 0) (unit 1) (in_bom no) (on_board no) (uuid "8e637fb6-7be8-549a-8747-d563793c4083")
+		(property "Reference" "#PWR02" (at 90.17 194.31 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "Общий" (at 90.17 194.31 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 90.17 194.31 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 90.17 194.31 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "70e79e5a-91a8-5449-b766-2990fbbbf877"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "#PWR02") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:CV") (at 39.37 135.89 0) (unit 1) (in_bom yes) (on_board yes) (uuid "452fa0da-b0f0-5822-8b57-3f0d3fd1d150")
+		(property "Reference" "C1" (at 33.02 135.89 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@C1@@" (at 39.37 135.89 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 39.37 135.89 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 39.37 135.89 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "8d6a1052-9a1e-5397-bb21-cde26f8b1282"))
+		(pin "2" (uuid "849789f5-4cc1-5110-85a6-7e0d57656d39"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "C1") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:CV") (at 90.17 121.92 0) (unit 1) (in_bom yes) (on_board yes) (uuid "f0aaf2af-f671-59b0-b3eb-fd2f84f66d21")
+		(property "Reference" "C2" (at 97.79 121.92 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@C2@@" (at 90.17 121.92 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 90.17 121.92 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 90.17 121.92 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "34b9d599-a987-592a-b0b1-a8b6d9355b9f"))
+		(pin "2" (uuid "ee0d23fd-85ec-57d6-8a1c-75ead7fafc59"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "C2") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:CV") (at 90.17 166.37 0) (unit 1) (in_bom yes) (on_board yes) (uuid "481d256c-ac22-56e4-b21f-84ef24ef3a57")
+		(property "Reference" "C3" (at 97.79 166.37 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@C3@@" (at 90.17 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 90.17 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 90.17 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "98f2f506-fea1-5f08-b6c7-920656dd0f91"))
+		(pin "2" (uuid "3465a244-f04a-5903-9902-ef2c795aa2d3"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "C3") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:CV") (at 130.81 166.37 0) (unit 1) (in_bom yes) (on_board yes) (uuid "d5afbff3-e840-551f-8eaf-07b1f668e9c5")
+		(property "Reference" "C4" (at 138.43 166.37 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@C4@@" (at 130.81 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 130.81 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 130.81 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "92cd6d89-53d6-51bd-8489-aacb7769acbb"))
+		(pin "2" (uuid "c8252bb6-7e81-5ef7-9d55-813209b35774"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "C4") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:CV") (at 134.62 135.89 0) (unit 1) (in_bom yes) (on_board yes) (uuid "e351bdcb-18e0-5c8c-b2f0-23222be291bd")
+		(property "Reference" "C5" (at 142.24 135.89 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@C5@@" (at 134.62 135.89 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 134.62 135.89 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 134.62 135.89 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "99aed003-ba93-5183-ba74-b0fa35b4fd5a"))
+		(pin "2" (uuid "3c80fe45-c14d-5167-9969-56daf6bad0ce"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "C5") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:CH") (at 146.05 92.71 0) (unit 1) (in_bom yes) (on_board yes) (uuid "9d7101ea-1932-58fc-a051-a1932a6796ff")
+		(property "Reference" "C6" (at 146.05 99.06 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@C6@@" (at 146.05 92.71 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 146.05 92.71 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 146.05 92.71 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "94a90c32-45dd-5ebc-950c-15f1bd3f0540"))
+		(pin "2" (uuid "34faad5d-6119-5842-9baf-2adf1739168c"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "C6") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:RV") (at 58.42 115.57 0) (unit 1) (in_bom yes) (on_board yes) (uuid "56c0d716-0e2d-576b-8d00-d46195e6b004")
+		(property "Reference" "R1" (at 66.04 115.57 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@R1@@" (at 58.42 115.57 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 58.42 115.57 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 58.42 115.57 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "8465de1e-edd9-5ebc-9a39-8171149d4833"))
+		(pin "2" (uuid "4b90f6cb-0400-544b-9ddf-f9bfc55fe2a1"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "R1") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:RV") (at 58.42 166.37 0) (unit 1) (in_bom yes) (on_board yes) (uuid "f0d6ed3e-d1e7-50e8-9c8e-b0d97f2da882")
+		(property "Reference" "R2" (at 66.04 166.37 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@R2@@" (at 58.42 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 58.42 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 58.42 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "f80f5013-e372-5bc8-92d3-3fe955da6fcb"))
+		(pin "2" (uuid "7817bc19-34e7-5c59-b06a-99da2ef17393"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "R2") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:RH") (at 73.66 142.24 0) (unit 1) (in_bom yes) (on_board yes) (uuid "b96f6d0e-f40f-5094-9ba3-3498963b4079")
+		(property "Reference" "R3" (at 73.66 137.16 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@R3@@" (at 73.66 142.24 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 73.66 142.24 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 73.66 142.24 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "81b2fa6c-e77a-5ae8-b79a-3b2e51f2adaf"))
+		(pin "2" (uuid "e7eeda81-9507-5592-8535-ea64ef170c0b"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "R3") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:RV") (at 115.57 166.37 0) (unit 1) (in_bom yes) (on_board yes) (uuid "9b83b50a-e390-5c3f-846a-94fe94f23302")
+		(property "Reference" "R4" (at 109.22 166.37 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@R4@@" (at 115.57 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 115.57 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 115.57 166.37 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "7a16892f-7833-5aa6-8345-ff0f3f34b19d"))
+		(pin "2" (uuid "7b1de48a-445e-5086-8109-c20a1b34d3e4"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "R4") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:LH") (at 74.93 92.71 0) (unit 1) (in_bom yes) (on_board yes) (uuid "54809e40-cda4-5787-9d7a-d9d819913273")
+		(property "Reference" "L1" (at 74.93 87.63 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@L1@@" (at 74.93 92.71 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 74.93 92.71 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 74.93 92.71 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "ef9cbd02-dba6-5f5c-9bc3-47b234143d83"))
+		(pin "2" (uuid "9e9e499b-3907-5b1f-9156-63c93c9675c6"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "L1") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:Quartz") (at 90.17 104.14 0) (unit 1) (in_bom yes) (on_board yes) (uuid "4f01d9a6-01c0-5309-b265-4fd6c4c916c0")
+		(property "Reference" "ZQ1" (at 99.06 103.759 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@ZQ1@@" (at 90.17 104.14 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 90.17 104.14 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 90.17 104.14 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "1" (uuid "cfe91155-de68-5822-97c7-68a621a50309"))
+		(pin "2" (uuid "99db321c-eccf-5250-bfee-55e00584370d"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "ZQ1") (unit 1))))
+	)
+	(symbol (lib_id "LETI_AG:PNP") (at 114.3 142.24 0) (unit 1) (in_bom yes) (on_board yes) (uuid "aa0309dc-1fbf-59c4-bf00-075dbb3665e5")
+		(property "Reference" "VT1" (at 125.73 137.16 0) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Value" "@@VT1@@" (at 114.3 142.24 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Footprint" "" (at 114.3 142.24 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(property "Datasheet" "" (at 114.3 142.24 0) (hide yes) (effects (font (face "LETI Draft A") (size 3.4 3.4) (color 0 0 0 1))))
+		(pin "Б" (uuid "a4ec8851-33c7-5c92-8fad-7c7bd665b7e5"))
+		(pin "К" (uuid "57f96b6e-999f-59f3-8253-767c57d745f7"))
+		(pin "Э" (uuid "a7e6f8eb-84eb-5da8-815d-36795c8b6876"))
+		(instances (project "АГ" (path "/51a6dcc9-6724-5bdb-96f0-da57ffd1a005" (reference "VT1") (unit 1))))
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+
+(embedded_fonts yes)
+@@FONT_BLOCK@@
+)

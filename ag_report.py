@@ -95,9 +95,14 @@ def build_report(inputs, result):
     thin_comma = _text(", ")
 
     tank = v.get("oscillator_type") == 3
-    location = "в контуре" if tank else "в цепи обратной связи"
+    collector_base = v.get("oscillator_type") == 1
+    location = {1: "между коллектором и базой", 2: "в цепи обратной связи", 3: "в контуре"}[v.get("oscillator_type", 2)]
     heading(1, "Расчёт автогенератора с кварцевым резонатором " + location)
-    if tank:
+    if collector_base:
+        paragraph("Кварцевый резонатор и конденсатор C₃ включены последовательно между коллектором и базой. "
+                  "Определим ёмкости C₁, C₂ и C₃ для заданной частоты генерации, выберем режим транзистора "
+                  "и рассчитаем элементы цепей питания.")
+    elif tank:
         paragraph("Кварцевый резонатор входит в последовательную ветвь контура. Определим "
                   "элементы колебательной системы, режим транзистора и элементы питания "
                   "на заданной частоте генерации.")
@@ -105,20 +110,31 @@ def build_report(inputs, result):
         paragraph("Опорный автогенератор задаёт частоту, от которой работает синтезатор сетки частот. "
                   "Кварцевый резонатор включён в цепь обратной связи. Для заданной частоты "
                   "выберем режим транзистора, рассчитаем колебательный контур и элементы цепей питания.")
-    blocks.append({"type": "figure", "key": "ag_tank" if tank else "ag_circuit",
+    key = {1: "ag_collector_base", 2: "ag_circuit", 3: "ag_tank"}[v.get("oscillator_type", 2)]
+    blocks.append({"type": "figure", "key": key,
                    "text": "Схема автогенератора с кварцевым резонатором " + location})
     paragraph(f"В генераторе используется транзистор {v['transistor']} структуры {r['polarity']}. "
               "Токи и напряжения в расчёте приводятся по модулю. Для расчёта используем следующие параметры транзистора.")
     formula(beta, "=", _number(r["beta0"]), thin_comma, rb, "=", _quantity(r["rb_ohm"], "Ом"),
             thin_comma, ft, "=", _quantity(v["ft_mhz"], "МГц"))
     formula(sgr, "=", _quantity(r["sgr"], "А/В"), thin_comma, eb0, "=", _quantity(r["eb0_v"], "В"))
-    paragraph("Допустимые напряжение, ток и мощность коллектора")
+    if collector_base and v["transistor"] == "КТ326":
+        paragraph("Для исполнения КТ326Б принимаем предельное постоянное напряжение и ток коллектора. "
+                  "Допустимая мощность рассеяния приведена при температуре окружающей среды +30 °C.")
+    else:
+        paragraph("Допустимые напряжение, ток и мощность коллектора")
     formula(limit, "=", _quantity(r["uc_limit_v"], "В"), thin_comma, _sub("i", "к.доп"), "=",
             _quantity(r["ic_limit_ma"], "мА"), thin_comma, _sub("P", "к.доп"), "=",
             _quantity(r["pc_limit_mw"], "мВт"))
-    paragraph("Резонансная частота кварца равна частоте генерации. Для этого резонатора заданы")
-    formula(fq, "=", fg, "=", _row(f_khz, _text(" кГц")), thin_comma,
-            _sub("Q", "кв"), "=", _number(r["quartz_q"]))
+    if collector_base:
+        paragraph("На частоте генерации кварц должен иметь индуктивное сопротивление. "
+                  "Выбираем кварц, частота последовательного резонанса которого немного ниже частоты генерации.")
+        formula(fg, "=", _row(f_khz, _text(" кГц")), thin_comma, fq, "=", _row(_num(r["resonance_khz"], 3), _text(" кГц")))
+        formula(_sub("Q", "кв"), "=", _number(r["quartz_q"]))
+    else:
+        paragraph("Резонансная частота кварца равна частоте генерации. Для этого резонатора заданы")
+        formula(fq, "=", fg, "=", _row(f_khz, _text(" кГц")), thin_comma,
+                _sub("Q", "кв"), "=", _number(r["quartz_q"]))
     formula(rq, "=", _quantity(r["rq_ohm"], "Ом"), thin_comma, c0, "=", _quantity(r["c0_pf"], "пФ"))
     paragraph("Задаёмся мощностью, рассеиваемой в резонаторе")
     formula(pq, "=", _quantity(r["power_mw"], "мВт"))
@@ -127,7 +143,13 @@ def build_report(inputs, result):
     formula(theta, "=", angle, thin_comma, alpha0, "=", a0, thin_comma, alpha1, "=", a1)
 
     heading(2, "Расчёт параметров транзистора")
-    if tank:
+    if collector_base:
+        paragraph("Для облегчённого режима верхнюю границу амплитуды импульса выбирают в пределах "
+                  "от 0,2 до 0,5 допустимого тока коллектора.")
+        fraction = _brackets(_number(0.2), "…", _number(0.5))
+        formula(fraction, _sub("i", "к.доп"), "=", fraction, "·", _quantity(r["ic_limit_ma"], "мА"),
+                "=", _number(0.2 * r["ic_limit_ma"]), "…", _quantity(r["peak_limit_ma"], "мА"))
+    elif tank:
         paragraph("Для облегчённого режима ориентир при выборе амплитуды импульса тока составляет "
                   "от 0,2 до 0,5 допустимого тока коллектора.")
         formula(_brackets(_number(0.2), "…", _number(0.5)), _sub("I", "к.доп"), "=",
@@ -165,6 +187,10 @@ def build_report(inputs, result):
     paragraph("Соответствующая амплитуда напряжения возбуждения на базе")
     calculation(ub, _ratio(ic1, s1), _ratio(ic1_a, _number(r["s1"])), _quantity(r["ub_v"], "В"))
 
+    if collector_base:
+        from ag_collector_base_report import finish_collector_base_report
+        blocks.extend(finish_collector_base_report(v, r))
+        return blocks
     if tank:
         from ag_tank_report import finish_tank_report
         blocks.extend(finish_tank_report(v, r))

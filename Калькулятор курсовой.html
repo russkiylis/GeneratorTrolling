@@ -178,9 +178,9 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 </details></div>
 <fieldset id="fields-ag" class="fields" aria-label="Параметры автогенератора" disabled hidden>
 <legend>Кварцевый автогенератор</legend>
-<label class="field"><span class="label">Схема генератора</span><span class="value"><select name="oscillator_type" data-default="2" required><option value="2">Тип 2 · кварц в обратной связи</option><option value="3">Тип 3 · кварц в контуре</option></select></span></label>
+<label class="field"><span class="label">Схема генератора</span><span class="value"><select name="oscillator_type" data-default="2" required><option value="1">Тип 1 · кварц между коллектором и базой</option><option value="2" selected>Тип 2 · кварц в обратной связи</option><option value="3">Тип 3 · кварц в контуре</option></select></span></label>
 <label class="field"><span class="label">Транзистор</span><span class="value"><select name="transistor" required><option value="">Выбери транзистор</option></select></span></label>
-<label class="field"><span class="label">Частота кварца, кГц</span><span class="value"><select name="quartz_khz" required><option value="">Выбери частоту</option></select></span></label>
+<label class="field"><span class="label" id="ag-frequency-label">Частота кварца, кГц</span><span class="value"><select name="quartz_khz" required><option value="">Выбери частоту</option></select></span></label>
 <p class="help ag-tip">Мощность кварца Pкв принята равной 0,2 мВт. В пустых полях показаны исходные настройки или значения последнего расчёта.</p>
 <div id="ag-main-controls" class="ag-controls"></div>
 <details class="ag-group"><summary>Контур, питание и нагрузка</summary><div id="ag-more-controls" class="ag-controls"></div></details>
@@ -230,7 +230,7 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <div class="export-actions"><button type="button" id="export" class="btn secondary" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Скачать Word</span></button>
 <button type="button" id="export-course" class="btn secondary" aria-describedby="course-note" disabled><span>Скачать общий Word</span></button>
 <button type="button" id="export-schematics" class="btn secondary" aria-describedby="schematics-note" disabled><span>Скачать схемы АГ и ОК (.zip)</span></button></div></div>
-<p class="scope-note" id="schematics-note"><strong>Подробно сверена конфигурация варианта № 6.</strong> ОКГ типа 2 на КТ337, двухтактный ОК на двух BLF177 с фазовыми контурами, пассивный интерполяционный ССЧ типа 1 и ФНЧ Чебышёва № 6 третьего порядка. Для варианта № 14 предусмотрен отдельный комплект схем с ОКГ типа 3 на КТ337 и оконечным каскадом на 2Т950Б.</p>
+<p class="scope-note" id="schematics-note"><strong>Проверенные комплекты чертежей:</strong> № 6 — ОКГ типа 2 на КТ337 и каскад на BLF177, № 14 — ОКГ типа 3 на КТ337 и каскад на 2Т950Б, № 18 — ОКГ типа 1 на КТ326 и каскад на 2Т971А с коррекцией в цепи базы.</p>
 <p id="course-note" class="help" hidden></p>
 <details id="cover-data" class="ag-group" hidden><summary>Данные титульного листа</summary>
 <div class="fields">
@@ -284,9 +284,11 @@ function parametersOf(row, key) {
   const oscillatorType = Number(params.oscillator_type ?? 2);
   const transistor = String(params.transistor ?? "").trim().toUpperCase();
   const quartz = Number(String(params.quartz_khz ?? "").replace(",", "."));
-  if (![2, 3].includes(oscillatorType) || !(quartz > 0) || !transistor) return null;
-  if (agOptions && (!Object.hasOwn(agOptions.transistors, transistor) ||
-                    !Object.hasOwn(agOptions.quartz, String(quartz)))) return null;
+  if (![1, 2, 3].includes(oscillatorType) || !(quartz > 0) || !transistor) return null;
+  if (agOptions) {
+    const frequencies = oscillatorType === 1 ? agOptions.collector_base_quartz : agOptions.quartz;
+    if (!Object.hasOwn(agOptions.transistors, transistor) || !Object.hasOwn(frequencies, String(quartz))) return null;
+  }
   return {...params, oscillator_type:oscillatorType, transistor, quartz_khz:quartz};
 }
 const submitButton = byId("calculate");
@@ -361,9 +363,14 @@ function supportsSchematics(keys) {
   const ag = byId("fields-ag").elements;
   const ok = byId("fields-ok").elements;
   const bkf = byId("fields-bkf").elements;
-  if (ag.transistor.value !== "КТ337" || Number(bkf.filter_order.value) !== 3) return false;
+  if (Number(bkf.filter_order.value) !== 3) return false;
   const branch = Number(bkf.branch.value);
   const lowerMhz = Number(ok.lower_mhz.value.trim().replace(",", "."));
+  if (ag.oscillator_type.value === "1") {
+    return ag.transistor.value === "КТ326" && ok.transistor.value === "2Т971А" && branch === 4 &&
+      lowerMhz < okOptions?.uncorrected_min_mhz?.[ok.transistor.value];
+  }
+  if (ag.transistor.value !== "КТ337") return false;
   return (ag.oscillator_type.value === "2" && ok.transistor.value === "BLF177" && branch === 6) ||
     (ag.oscillator_type.value === "3" && ok.transistor.value === "2Т950Б" && branch === 3 &&
      lowerMhz >= okOptions?.uncorrected_min_mhz?.[ok.transistor.value] &&
@@ -550,14 +557,14 @@ function renderReport(data, inputs) {
   }));
   notes.hidden = warnings.length === 0;
   if (section === "ag") {
-    document.querySelector(".metric dt").textContent = data.inputs.oscillator_type === 3 ?
+    document.querySelector(".metric dt").textContent = [1, 3].includes(data.inputs.oscillator_type) ?
       "Верхний ориентир тока" : sections.ag.labels[0];
     metric("count", Number(result.peak_limit_ma.toFixed(3)), "мА");
     metric("last", Number(result.uk_v.toFixed(3)), "В");
     metric("fifth", Number(result.supply_v.toFixed(3)), "В");
     updateAgHints(data);
   } else if (section === "ok") {
-    byId("last").closest(".metric").querySelector("dt").textContent = data.inputs.transistor === "2Т950Б" ?
+    byId("last").closest(".metric").querySelector("dt").textContent = Object.hasOwn(result, "beta0") ?
       "КПД коллекторной цепи" : sections.ok.labels[1];
     metric("count", Number(result.pair_w.toFixed(2)), "Вт");
     metric("last", Number(result.eta_pct.toFixed(2)), "%");
@@ -945,6 +952,9 @@ const agChoices = {
     ["q", "Добротность контура Qк", "", 1, 50, 100],
     ["ek_v", "Напряжение коллектора Eк", "В", 0.1],
     ["re_factor", "Множитель при выборе Rэ", "", 1, 50, 100],
+    ["rd_lower_factor", "Множитель при X₂ для нижней границы Rд", "", 1, 20, 50],
+    ["rd_upper_factor", "Множитель при Rэ для верхней границы Rд", "", 1, 4, 6],
+    ["rd_ohm", "Сопротивление делителя Rд", "Ом", 100],
     ["divider_factor", "Отношение Iдел к Iб0", "", 1, 5, 10],
     ["load_ohm", "Сопротивление нагрузки Rн", "Ом", 1]
   ],
@@ -955,6 +965,7 @@ const agChoices = {
     ["r1_ohm", "Резистор R₁", "Ом"], ["r2_ohm", "Резистор R₂", "Ом"],
     ["ce_nf", "Конденсатор Cэ", "нФ"], ["cb2_nf", "Конденсатор Cбл2", "нФ"],
     ["cc_nf", "Конденсатор Cсв", "нФ"], ["cb1_nf", "Конденсатор Cбл1", "нФ"],
+    ["c3_nf", "Конденсатор C₃", "нФ"], ["r3_ohm", "Резистор R₃", "Ом"],
     ["r0_ohm", "Резистор R₀", "Ом"], ["ldr_uh", "Дроссель Lдр", "мкГн"],
     ["cr_nf", "Конденсатор Cр", "нФ"], ["cb_nf", "Конденсатор Cбл", "нФ"]
   ]
@@ -1052,11 +1063,27 @@ function buildAgControls() {
   }
 }
 
+function updateAgFrequencies(type) {
+  if (!agOptions) return;
+  const field = byId("fields-ag").elements.quartz_khz;
+  const source = type === 1 ? "collector_base_quartz" : "quartz";
+  if (field.dataset.source === source) return;
+  const selected = field.value;
+  field.replaceChildren(new Option(type === 1 ? "Выбери частоту генерации" : "Выбери частоту кварца", ""));
+  for (const value of Object.keys(agOptions[source]).map(Number).sort((a,b) => a-b)) {
+    field.add(new Option(String(value).replace(".", ","), String(value)));
+  }
+  field.dataset.source = source;
+  field.value = selected;
+}
+
 function updateAgHints(data) {
   const fields = byId("fields-ag");
   if (data) drafts.ag.lastChoices = {...data.inputs, ...data.result.nominals};
   const lastChoices = drafts.ag.lastChoices ?? {};
   const type = Number(fields.elements.oscillator_type.value || 2);
+  updateAgFrequencies(type);
+  byId("ag-frequency-label").textContent = type === 1 ? "Частота генерации, кГц" : "Частота кварца, кГц";
   const defaults = agOptions?.defaults_by_type?.[type] || {};
   const nominals = agOptions?.nominal_labels_by_type?.[type] || {};
   const transistor = fields.querySelector("[name=transistor]").value;
@@ -1085,7 +1112,7 @@ function updateAgHints(data) {
     }
   }
   const limit = data?.result?.peak_limit_ma;
-  byId("ag-peak_ma-help").textContent = (limit != null ? (type === 3 ? "Верхний ориентир " : "Предел ") + numberFormat.format(limit) + " мА. " : "") +
+  byId("ag-peak_ma-help").textContent = (limit != null ? ([1, 3].includes(type) ? "Верхний ориентир " : "Предел ") + numberFormat.format(limit) + " мА. " : "") +
     "Кнопки меняют ток на 0,1 мА, с Shift — до следующего целого мА.";
   byId("ag-ft_mhz-help").textContent = transistorData ?
     "Для " + transistor + " от " + transistorData.ft_min_mhz + " до " + transistorData.ft_max_mhz + " МГц." : "";
@@ -1107,7 +1134,6 @@ async function loadAgOptions() {
       select.value = selected;
     };
     populate("transistor", Object.keys(agOptions.transistors));
-    populate("quartz_khz", Object.keys(agOptions.quartz).map(Number).sort((a,b) => a-b).map(String));
     updateAgHints(drafts.ag.result?.data);
     if (section === "ag" && !sectionAvailable("ag")) showSection(false);
     else updateExportButtons();
@@ -1129,6 +1155,7 @@ form.addEventListener("input", event => {
   if ((section === "ag" && field.name === "oscillator_type") || (section === "ok" && field.name === "transistor")) {
     for (const input of fieldsOf(section)) if (!input.required) input.value = "";
   }
+  if (section === "ag" && field.name === "oscillator_type") updateAgHints();
   if (section === "ok" && field.name === "transistor") updateOkDefaults();
   if (field.name === "power_w") {
     if (field.value.trim()) powerByVariant.set(selectedVariant, field.value);

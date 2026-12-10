@@ -10,7 +10,7 @@ import sys
 
 OK_FIGURE_WIDTHS = {'ok_fet': 149, 'ok_phase': 75, 'ok_stage': 156, 'ok_stage_match2': 156,
                     'ok_bjt': 149, 'ok_bjt_input': 103, 'ok_bjt_input_r': 103, 'ok_bjt_stage': 156}
-FIGURE_KEYS = {'ag': ('ag_circuit', 'ag_tank'), 'ok': tuple(OK_FIGURE_WIDTHS),
+FIGURE_KEYS = {'ag': ('ag_circuit', 'ag_tank', 'ag_collector_base'), 'ok': tuple(OK_FIGURE_WIDTHS),
                'ssc': ('synth', 'references'), 'bkf': ('bkf_filter', 'bkf_response', 'bkf_nominals')}
 OK_IMAGES = {key: Path(__file__).with_name('assets') / (key + '.png') for key in OK_FIGURE_WIDTHS}
 
@@ -387,6 +387,9 @@ def ag_circuit(model):
 
 
 def figure_svg(key,model):
+    if key == "ag_collector_base":
+        from ag_collector_base_circuit import circuit
+        return circuit(model)
     if key == "ag_tank":
         from ag_tank_circuit import circuit
         return circuit(model)

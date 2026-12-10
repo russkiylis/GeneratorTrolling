@@ -159,6 +159,35 @@ class OutputStageTests(unittest.TestCase):
         self.assertFalse(data["warnings"])
         json.dumps(model, allow_nan=False)
 
+    def test_2t971a_corrected_bipolar_cell_and_accepted_ballast_condition(self):
+        model = get_model(default_inputs("2Т971А"), "ok")
+        data = model["result"]
+        self.assertEqual(data["sgr"], 5)
+        self.assertAlmostEqual(data["pd_allow_w"], (0.8 * 160 - 60) / 0.60)
+        self.assertAlmostEqual(data["im_heat_a"], 33.56346, places=4)
+        self.assertAlmostEqual(data["pair_w"], 154.320988, places=5)
+        self.assertAlmostEqual(data["eta_pct"], 69.813170, places=5)
+        self.assertEqual(data["rbal_ohm"], model["inputs"]["w2_ohm"])
+        self.assertEqual(data["rbal_ohm"], 6.3)
+        self.assertAlmostEqual(data["q_in"], 1)
+        self.assertEqual(data["fbeta_mhz"], 7.8)
+        self.assertEqual(data["rkor_nom_ohm"], 10)
+        self.assertAlmostEqual(data["crb_min_nf"], 1000 / (math.tau * 2.5 * 6.3))
+        self.assertGreaterEqual(data["crb_nf"], 10 * data["crb_min_nf"])
+        self.assertAlmostEqual(data["kp"], data["pair_w"] / data["pin_pair_w"])
+        self.assertIn("ok_bjt_input_r", [b.get("key") for b in model["blocks"]])
+        table = next(b for b in model["blocks"] if b["type"] == "table")
+        self.assertEqual([row[1] for row in table["rows"] if "β" in row[0]], ["—"])
+        self.assertEqual(data["output_connection"], "cell")
+        self.assertTrue(data["warnings"])
+
+        # При иной нижней частоте схема должна следовать той же физической
+        # границе, что и формулы. Параллельная цепь исчезает при fн = fβ.
+        high = get_model(dict(default_inputs("2Т971А"), lower_mhz=7.8), "ok")
+        self.assertIsNone(high["result"]["crb_nf"])
+        self.assertIn("ok_bjt_input", [b.get("key") for b in high["blocks"]])
+        self.assertNotIn("ok_bjt_input_r", [b.get("key") for b in high["blocks"]])
+
     def test_bipolar_lower_band_and_admissible_lines(self):
         threshold = options()["uncorrected_min_mhz"]["2Т950Б"]
         self.assertEqual(threshold, 120 / 55)

@@ -13,13 +13,17 @@ _AG_COILS = {
     5.6: ("78F5R6J-RC", 5, 32.0),
     27: ("8250-270K-RC", 10, 36.0),
     68: ("RLB0712-680KL", 10, 5.0),
+    # https://www.3lcoil.com/assets/proupfiles/ec.pdf (EC24, 390 мкГн)
+    390: ("EC24-391K", 10, 2.8),
     4700: ("8250-472K-RC", 10, 1.7),
 }
 
 
 def _ag_coil(ref, model, value):
     v, nom = model["inputs"], model["result"]["nominals"]
-    if v.get("oscillator_type", 2) == 3:
+    if v.get("oscillator_type", 2) == 1:
+        key = "ldr_uh"
+    elif v.get("oscillator_type", 2) == 3:
         key = "ldr_uh" if ref == "L1" else "lk_uh"
     else:
         key = "lk_uh" if ref == "L1" else "l0_uh"
@@ -55,10 +59,13 @@ def _ok_coil(ref, model, value):
         # https://datasheets.micrometals.com/T50-2-DataSheet.pdf
         core = " на T50-2" if r["l_nom_nh"] == 120 and v["upper_mhz"] <= 20 else ""
         return f"Обмотка фазовой катушки{core} — {value}"
-    if v["transistor"] == "2Т950Б" and ref in ("L1", "L2"):
+    if v["transistor"] in ("2Т950Б", "2Т971А") and ref in ("L1", "L2"):
         # https://www.coilcraft.com/en-us/kits/rf/c457/
         if r["lbal_nom_nh"] == 36 and v["upper_mhz"] <= 40:
             return f"1111SQ-36NJEC — {value} ± 5 %"
+        # https://www.coilcraft.com/en-us/products/rf/ceramic-core-chip-inductors/0805-(2012)/0805hq/0805hq-51n/
+        if r["lbal_nom_nh"] == 51 and v["upper_mhz"] <= 20 and r["pin_w"] <= 1:
+            return f"0805HQ-51NXJRC — {value} ± 5 %"
         return f"Катушка балласта — {value} (индивидуальная намотка)"
 
     # Для дросселей существенны постоянный ток и модуль импеданса в полосе.
@@ -73,6 +80,12 @@ def _ok_coil(ref, model, value):
                 return f"MSS1260-682MLD — {value} ± 20 %"
     else:
         inductance = r["lrb_uh"] if ref in ("L3", "L4") else r["lrk_uh"]
+        # MSS1260-472MLD: SRF 33 МГц, Isat 9,2 А, Irms 7 А (нагрев на 40 °C).
+        # https://www.coilcraft.com/en-us/products/power/shielded-inductors/ferrite-drum/mss-mos/mss1260/
+        if inductance == 4.7 and v["upper_mhz"] <= 20:
+            i_ac = r["uc_v"] / (2 * pi * v["lower_mhz"] * inductance)
+            if r["i0_a"] + i_ac <= 9.2 and sqrt(r["i0_a"]**2 + i_ac**2 / 2) <= 7:
+                return f"MSS1260-472MLD — {value} ± 20 %"
         # WE-PD 744770147: 3 А, Isat (10 %) 3,3 А. Лист 2 паспорта задаёт
         # модуль импеданса в т.ч. выше собственного резонанса 7,9 МГц.
         # На всём поддиапазоне 2,5–40 МГц по графику |Z| > 200 Ом.
@@ -91,7 +104,7 @@ def wound_designation(unit, ref, model, value):
     if ref.startswith("VT"):
         # КТ337Б: h21э ≥ 50, граничная частота 600 МГц, Uкэ 6 В.
         # https://r9al.ru/data/transistors/rus/kt337/index.htm
-        device = "КТ337Б" if value == "КТ337" else value
+        device = {"КТ337": "КТ337Б", "КТ326": "КТ326Б"}.get(value, value)
         return f"Транзистор {device}"
     if ref == "ZQ1":
         return _resonator(model, value)

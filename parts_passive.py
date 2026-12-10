@@ -27,8 +27,9 @@ def _capacitor(unit, model, ref, pf, nominal):
     result = model["result"]
     # У разделительного конденсатора выхода проверяем ток первой гармоники
     # на нижней частоте (максимальный Xс) и постоянное смещение с ВЧ-пульсацией.
-    bipolar = model["inputs"].get("transistor") == "2Т950Б"
-    output_refs = ("C7", "C8") if bipolar else ("C8", "C9")
+    device = model["inputs"].get("transistor")
+    bipolar = device in ("2Т950Б", "2Т971А")
+    output_refs = {"2Т950Б": ("C7", "C8"), "2Т971А": ("C9", "C10")}.get(device, ("C8", "C9"))
     if unit == "ok" and ref in output_refs:
         reactance = 1e6 / (tau * model["inputs"]["lower_mhz"] * pf)
         peak = result["i1_a"]
@@ -40,6 +41,9 @@ def _capacitor(unit, model, ref, pf, nominal):
         if (pf == 470000 and reactive_va / .8 <= 1.5
                 and result["ec_v"] + peak * reactance / .8 <= 100):
             return f"К10-79-100 В-{nominal} ±20 %-Н30"
+        # У К10-67б на 50 В диапазон МП0 включает 0,47 мкФ (с. 4–5 каталога).
+        if (pf == 470000 and reactive_va / .95 <= 20 and result["ec_v"] + peak * reactance / .95 <= 50):
+            return f"К10-67б-50 В-{nominal} ±5 %-МП0"
         return None
 
     # Выводы блокировки стокового питания находятся на шине +50 В.
@@ -65,8 +69,8 @@ def _capacitor(unit, model, ref, pf, nominal):
 def passive_designation(unit, model, ref, value, measure):
     """Вернуть строку ПЭ3 с точным номиналом этой позиции из расчёта."""
     number, label = value, measure
-    if measure in ("нФ", "Ом") and value >= 1000:
-        number, label = value / 1000, {"нФ": "мкФ", "Ом": "кОм"}[measure]
+    if measure in ("пФ", "нФ", "Ом") and value >= 1000:
+        number, label = value / 1000, {"пФ": "нФ", "нФ": "мкФ", "Ом": "кОм"}[measure]
     nominal = f"{_format(number, 9)} {label}"
     if ref.startswith("C") and measure in ("нФ", "пФ"):
         # Decimal сохраняет принадлежность Е24, в том числе для 0,82 нФ.
@@ -81,6 +85,9 @@ def passive_designation(unit, model, ref, value, measure):
         # номинальная мощность при монтаже на теплоотвод. Для промежуточных
         # сопротивлений завод предусматривает согласование при заказе.
         # https://www.erkon-nn.ru/upload/erkon_catalog_2021.pdf#page=126
+        if (unit == "ok" and model["inputs"].get("transistor") == "2Т971А" and ref in ("R3", "R4")
+                and model["result"]["pin_w"] <= 2 and _in_series(value, E24)):
+            return f"С2-23-2-{nominal} ±5 %"
         if unit == "ok" and 5.11 <= value <= 150:
             for rating in (10, 16, 25, 40, 50, 100):
                 if model["result"]["pin_w"] <= rating:

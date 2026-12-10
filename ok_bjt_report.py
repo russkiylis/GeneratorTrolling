@@ -92,7 +92,7 @@ def build_report(v, r):
     rows = []
     for name, key in (("Предельное напряжение коллектор–эмиттер uк.доп","umax_v"),
                       ("Допустимая постоянная составляющая тока коллектора Iк0.доп","i0max_a"),
-                      ("Граничная частота fт","ft_mhz"), ("Коэффициент передачи тока β₀","beta0"),
+                      ("Граничная частота fт","ft_mhz"), ("Коэффициент передачи тока β₀",None if r.get("beta0_assumed") else "beta0"),
                       ("Индуктивность вывода эмиттера Lэ","le_nh"), ("Индуктивность вывода базы Lб","lb_nh"),
                       ("Индуктивность вывода коллектора Lк","lk_nh"), ("Ёмкость коллекторного перехода Cк","ck_pf"),
                       ("Сопротивление тела базы rб",None), ("Сопротивление насыщения rнас","ron_ohm"),
@@ -101,7 +101,10 @@ def build_report(v, r):
         rows.append([name, (f'{_format(r[key])} {units[key]}'.strip() if key else "—")])
     blocks.append(dict(type="table", text=f"Параметры транзистора {v['transistor']}",
                        columns=["Параметр", "Значение"], rows=rows))
-    paragraph("Для расчёта входной цепи принимаем сопротивление тела базы 0,5 Ом.")
+    if r.get("beta0_assumed"):
+        paragraph(f"Для расчёта принимаем низкочастотный коэффициент передачи тока β₀ = {_format(r['beta0'])} и сопротивление тела базы {_format(r['rb_ohm'])} Ом.")
+    else:
+        paragraph(f"Для расчёта входной цепи принимаем сопротивление тела базы {_format(r['rb_ohm'])} Ом.")
 
     title(2,"Расчёт выходной цепи усилителя")
     paragraph(f"Температуру корпуса принимаем равной {_format(v['case_c'])} °C. "
@@ -120,8 +123,10 @@ def build_report(v, r):
     step("uc_pre_v",lambda x:_row(x("ec_v"),"−",x("u0_pre_v")))
     step("i1_pre_a",lambda x:ratio(x("im_pre_a"),2))
     step("r_pre_ohm",lambda x:ratio(x("uc_pre_v"),x("i1_pre_a")))
-    if v["w1_ohm"] == 9.4 and r["r_pre_ohm"] < 4.7:
+    if v["transistor"] == "2Т950Б" and v["w1_ohm"] == 9.4 and r["r_pre_ohm"] < 4.7:
         paragraph("После выбора кабеля выходную цепь нужно пересчитать. При нагрузке плеча 4,7 или 6,3 Ом КПД получается ниже 60 %. Следующее волновое сопротивление в ряду кабелей равно 9,4 Ом.")
+    if v["transistor"] == "2Т971А" and v["w1_ohm"] == 3.2 and r["r_pre_ohm"] < 3.2:
+        paragraph("Расчётное сопротивление ниже 3,2 Ом — наименьшего волнового сопротивления в ряду стандартных выходных линий.")
     paragraph(f"Выбираем линию {r['cable1']} с волновым сопротивлением {_format(v['w1_ohm'])} Ом. "
               "При этой нагрузке плеча определим ток и напряжение на коллекторе.")
     step("im_a",lambda x:ratio(prod(2,x("sgr"),x("ec_v")),_row(2,"+",prod(x("sgr"),x("w1_ohm")))))
@@ -203,6 +208,7 @@ def build_report(v, r):
     select("cbk_min_nf",lambda x:ratio(1,prod(sq(x("wn_mrad_s")),x("lrk_uh"))),"cbk_nf")
     select("cbb_min_nf",lambda x:ratio(1,prod(sq(x("wn_mrad_s")),x("lrb_uh"))),"cbb_nf")
     if r["rkor_ohm"] is not None:
+        paragraph("Разделительный конденсатор в ветви корректирующего резистора разрывает путь постоянного тока от источника смещения базы через входной трансформатор. На нижней частоте его сопротивление должно быть значительно меньше балластного.")
         select("crb_min_nf",lambda x:ratio(1,prod(x("wn_mrad_s"),x("rbal_ohm"))),"crb_nf")
     figure("ok_bjt_stage","Схема двухтактного оконечного каскада")
     return blocks

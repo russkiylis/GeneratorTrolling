@@ -22,6 +22,23 @@ def ok_assignment(data):
     return {**{k: v for k, v in data.items() if k != 'power_w'}, 'transistor': transistor}
 
 
+def oscillator_assignment(raw_type, transistor, frequency):
+    from ag import collector_base_choices
+
+    name = str(transistor).strip().upper()
+    kind = str(raw_type).strip()
+    assignment = {"transistor": name, "quartz_khz": frequency}
+    if kind in {"2", "2.0"}:
+        return assignment
+    if kind in {"3", "3.0"}:
+        return {**assignment, "oscillator_type": 3}
+    if kind in {"1", "1.0"}:
+        choices = collector_base_choices(name, frequency)
+        if choices:
+            return {**assignment, "oscillator_type": 1, **choices}
+    return None
+
+
 def _read_xlsx(path, group):
     from openpyxl import load_workbook
 
@@ -42,12 +59,7 @@ def _read_xlsx(path, group):
         try:
             params={'quartz_khz':float(row[3])*1000,'lower_mhz':float(row[6]),'upper_mhz':float(row[7]),'order':int(row[8]),'step_khz':float(row[9])}
             record={'group':group,'name':row[1].strip(),'variant':str(int(row[0])),'row':number,'type':int(row[5]),'params':params}
-            oscillator = {'2': 2, '2.0': 2, '3': 3, '3.0': 3}.get(str(row[2]).strip())
-            record['ag'] = None
-            if oscillator:
-                record['ag'] = {'transistor': str(row[4]).strip(), 'quartz_khz': params['quartz_khz']}
-                if oscillator == 3:
-                    record['ag']['oscillator_type'] = oscillator
+            record['ag'] = oscillator_assignment(row[2], row[4], params['quartz_khz'])
             record['ok'] = ok_assignment({
                 'transistor': row[10], 'power_w': row[11],
                 'lower_mhz': params['lower_mhz'], 'upper_mhz': params['upper_mhz'],

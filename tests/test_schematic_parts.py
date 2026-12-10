@@ -37,16 +37,21 @@ class SchematicPartsTests(unittest.TestCase):
         self.assertIn(("L1-L4", by_ref["L1"]["name"], "4", ""), _parts_rows(parts))
         self.assertIn(by_ref["L1"]["value"], by_ref["L1"]["name"])
 
-    def test_both_catalog_profiles_list_only_circuit_parts(self):
+    def test_complete_catalog_profiles_list_only_circuit_parts(self):
         from coursecalc import get_schematic_models
         path = Path(__file__).resolve().parents[1] / "Варианты.example.json"
-        for row in json.loads(path.read_text(encoding="utf-8"))[-2:]:
+        for row in json.loads(path.read_text(encoding="utf-8")):
+            if not all(row.get(key) for key in ("ag", "ok", "params", "bkf")):
+                continue
             sections = {k: row["params" if k == "ssc" else k] for k in ("ag", "ok", "ssc", "bkf")}
             models = get_schematic_models(sections)
             for unit in ("ag", "ok"):
                 parts = build_parts(unit, models[unit])
                 rows = _parts_rows(parts)
-                expected_count = 14 if unit == "ag" else (20 if row["ok"]["transistor"] == "2Т950Б" else 21)
+                if unit == "ag":
+                    expected_count = 13 if row["ag"].get("oscillator_type") == 1 else 14
+                else:
+                    expected_count = {"BLF177": 21, "2Т950Б": 20, "2Т971А": 24}[row["ok"]["transistor"]]
                 self.assertEqual(len(parts), expected_count)
                 self.assertFalse(any(p["ref"].startswith("X") for p in parts))
                 self.assertNotIn("Соединители", [r[1] for r in rows])

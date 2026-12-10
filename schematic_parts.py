@@ -20,7 +20,7 @@ _GROUPS = {
 
 def _qty(value, unit):
     """Сохраняем выбранный номинал, меняя только единицу и запись десятичной дроби."""
-    larger = {"кГц": "МГц", "нФ": "мкФ", "мкГн": "мГн", "Ом": "кОм"}
+    larger = {"пФ": "нФ", "кГц": "МГц", "нФ": "мкФ", "мкГн": "мГн", "Ом": "кОм"}
     if unit in larger and abs(value) >= 1000:
         value /= 1000
         unit = larger[unit]
@@ -43,26 +43,36 @@ def build_parts(unit, model):
 
     if unit == "ag":
         selected = result["nominals"]
-        if inputs.get("oscillator_type", 2) == 3:
+        topology = inputs.get("oscillator_type", 2)
+        resistors = ("r1_ohm", "r2_ohm", "re_ohm", "r4_ohm")
+        if topology == 1:
+            caps = ("cb_nf", "c3_nf", "c2_nf", "ce_nf", "c1_nf", "cc_nf")
+            coils = ("ldr_uh",)
+            resistors = ("r1_ohm", "r2_ohm", "r3_ohm", "re_ohm")
+        elif topology == 3:
             caps = ("cb_nf", "c2_nf", "c1_nf", "cr_nf", "ce_nf", "cc_nf")
             coils = ("ldr_uh", "lk_uh")
-            last_resistor = "r0_ohm"
+            resistors = ("r1_ohm", "r2_ohm", "re_ohm", "r0_ohm")
         else:
             caps = ("cb1_nf", "c2_nf", "cb2_nf", "c1_nf", "ce_nf", "cc_nf")
             coils = ("lk_uh", "l0_uh")
-            last_resistor = "r4_ohm"
         for i, key in enumerate(caps, 1):
             add(f"C{i}", selected[key], "нФ")
         for i, key in enumerate(coils, 1):
             add(f"L{i}", selected[key], "мкГн")
-        for i, key in enumerate(("r1_ohm", "r2_ohm", "re_ohm", last_resistor), 1):
+        for i, key in enumerate(resistors, 1):
             add(f"R{i}", selected[key], "Ом")
         add("VT1", inputs["transistor"])
-        add("ZQ1", inputs["quartz_khz"], "кГц")
+        add("ZQ1", result.get("resonance_khz", inputs["quartz_khz"]), "кГц")
     elif unit == "ok":
-        if inputs["transistor"] == "2Т950Б":
-            caps = (("C1 C2", "ckor_nom_pf", "пФ"), ("C3 C4", "cbal_nom_pf", "пФ"),
-                    ("C5", "cbb_nf", "нФ"), ("C6", "cbk_nf", "нФ"), ("C7 C8", "cr_nf", "нФ"))
+        if inputs["transistor"] in ("2Т950Б", "2Т971А"):
+            if inputs["transistor"] == "2Т971А":
+                caps = (("C1 C2", "cbal_nom_pf", "пФ"), ("C3 C4", "ckor_nom_pf", "пФ"),
+                        ("C5 C7", "crb_nf", "нФ"), ("C6", "cbb_nf", "нФ"),
+                        ("C8", "cbk_nf", "нФ"), ("C9 C10", "cr_nf", "нФ"))
+            else:
+                caps = (("C1 C2", "ckor_nom_pf", "пФ"), ("C3 C4", "cbal_nom_pf", "пФ"),
+                        ("C5", "cbb_nf", "нФ"), ("C6", "cbk_nf", "нФ"), ("C7 C8", "cr_nf", "нФ"))
             add("L1 L2", result["lbal_nom_nh"], "нГн")
             add("L3 L4", result["lrb_uh"], "мкГн")
             add("L5 L6", result["lrk_uh"], "мкГн")
@@ -74,6 +84,8 @@ def build_parts(unit, model):
         for refs, key, measure in caps:
             add(refs, result[key], measure)
         add("R1 R2", result["rbal_ohm"], "Ом")
+        if inputs["transistor"] == "2Т971А":
+            add("R3 R4", result["rkor_nom_ohm"], "Ом")
         add("VT1 VT2", inputs["transistor"])
         add("TW1", f'{result["cable2"]}, {_qty(result["w2_ohm"], "Ом")}')
         add("TW2", f'{result["cable1"]}, {_qty(inputs["w1_ohm"], "Ом")}')

@@ -150,10 +150,12 @@ def main(args):
     schematic_files = [cad / f"{unit}{suffix}" for unit in ("ag", "ok")
                        for suffix in ("-frame.pdf", ".kicad_pro", ".kicad_sch.in", ".kicad_sym.in", ".sym-lib-table")]
     schematic_files.extend(cad / name for name in (
+        "ag1-frame.pdf", "ag1.kicad_sch.in", "ok_bjt_rc-frame.pdf", "ok_bjt_rc.kicad_sch.in",
         "ag3-frame.pdf", "ag3.kicad_sch.in", "ok_bjt-frame.pdf",
         "ok_bjt.kicad_sch.in", "ok_bjt.kicad_sym.in"))
     missing_file = not all((ROOT / name).is_file() for name in (
         "coursecalc.py", "chapters.py", "ag.py", "ag_report.py", "ssc.py", "bkf.py", "figures.py", "word_section.py",
+        "ag_collector_base.py", "ag_collector_base_report.py", "ag_collector_base_circuit.py",
         "ag_tank.py", "ag_tank_report.py", "ag_tank_circuit.py", "ok_bjt_report.py",
         "assets/ok_bjt.png", "assets/ok_bjt_stage.png", "assets/ok_bjt_input.png", "assets/ok_bjt_input_r.png",
         "ok_calc.py", "ok_report.py", "assets/ok_fet.png", "assets/ok_phase.png", "assets/ok_stage.png",

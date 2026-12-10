@@ -75,6 +75,8 @@ def add_cover_and_assignment(builder, models, student):
                "Шаг сетки, кГц", "Порядок комбинаций", "Транзистор ОК", "Фильтр"]
     filter_data = " / ".join(_format(bkf[key]) for key in ("overlap", "filter_order", "branch"))
     oscillator_type = ag.get("oscillator_type", 2)
+    if oscillator_type == 1:
+        headers[1] = "Частота ОКГ, МГц"
     values = [f"{oscillator_type}, {ag['transistor']}", _format(ag["quartz_khz"] / 1000), "ПИ",
               f"{_format(ssc['lower_mhz'])}–{_format(ssc['upper_mhz'])}", _format(ssc["step_khz"]),
               _format(ssc["order"]), ok["transistor"], "ФНЧ\n" + filter_data]
@@ -91,9 +93,10 @@ def add_cover_and_assignment(builder, models, student):
                 para.paragraph_format.line_spacing = 1.0
                 for run in para.runs:
                     run.font.size = Pt(11)
-    location = "в колебательном контуре" if oscillator_type == 3 else "в цепи обратной связи"
+    location = {1: "между коллектором и базой", 2: "в цепи обратной связи",
+                3: "в колебательном контуре"}[oscillator_type]
     _line(document, f"Тип ОКГ — автогенератор с кварцевым резонатором {location}.", before=24)
-    devices = "биполярные" if ok["transistor"] == "2Т950Б" else "полевые"
+    devices = "биполярные" if "beta0" in models["ok"]["result"] else "полевые"
     _line(document, f"Транзисторы оконечного каскада — {devices}.")
     _line(document, "Тип ССЧ — пассивный интерполяционный.")
     _line(document, "Предполагаемый объём пояснительной записки — не менее 20 страниц.", before=6, after=30)

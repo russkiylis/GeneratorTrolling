@@ -1,4 +1,4 @@
-"""Глава 2 курсовой работы. Двухтактный оконечный каскад на МДП-транзисторах."""
+"""Глава 2 курсовой работы. Двухтактный оконечный каскад."""
 
 from ag_report import _brackets, _number, _product, _quantity, _scale, _sqrt
 from ok_calc import phase_coefficients
@@ -7,7 +7,7 @@ from ssc import _format, _formula, _id, _num, _power, _ratio, _row, _sub, _text
 
 def build_report(inputs, result):
     """Собирает общий для экрана и Word расчёт по числам из ok_calc."""
-    if inputs["transistor"] == "2Т950Б":
+    if "beta0" in result:
         from ok_bjt_report import build_report as bjt_report
         return bjt_report(inputs, result)
     v, r = inputs, result

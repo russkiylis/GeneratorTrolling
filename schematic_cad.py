@@ -58,7 +58,7 @@ def _native_project(unit, directory, parts, stamp, template, designations):
     # JSON escaping is also valid for the single-line KiCad S-expression string fields.
     escaped = {key: json.dumps(str(value), ensure_ascii=False)[1:-1] for key, value in values.items()}
     escaped["FONT_BLOCK"] = (CAD / "drawing-fonts.kicad_inc").read_text(encoding="utf-8")
-    library = "ok_bjt" if template == "ok_bjt" else unit
+    library = "ok_bjt" if template in ("ok_bjt", "ok_bjt_rc") else unit
     symbols = (CAD / f"{library}.kicad_sym.in").read_text(encoding="utf-8")
     for source, filename in [(schematic, f"{name}.kicad_sch"), (symbols, f"УГО-{name}.kicad_sym")]:
         (directory / filename).write_text(SLOT.sub(lambda token: escaped[token[1]], source), encoding="utf-8")
