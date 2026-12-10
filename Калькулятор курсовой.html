@@ -86,6 +86,8 @@ select { font-size:13px; min-height:38px }
 .report-top { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:2px 0 17px }
 .export-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
 .report-name h2 { font:550 clamp(27px,2.7vw,39px)/1.15 var(--serif); letter-spacing:-.034em }
+.scope-note { margin:0 0 12px; padding:9px 12px; border-left:3px solid #91abbc; font-size:13px; line-height:1.45; color:var(--muted) }
+.scope-note strong { color:var(--ink) }
 #feedback { font-size:14px; color:var(--muted); margin-bottom:12px }
 #feedback:empty { display:none }
 #feedback.error { color:var(--danger); padding:11px 13px; border-left:3px solid var(--danger); background:#fff1ed }
@@ -223,8 +225,17 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <section class="report" aria-labelledby="report-heading">
 <div class="report-top"><div class="report-name"><h2 id="report-heading">Синтезатор сетки частот</h2></div>
 <div class="export-actions"><button type="button" id="export" class="btn secondary" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Скачать Word</span></button>
-<button type="button" id="export-course" class="btn secondary" aria-describedby="course-note" disabled><span>Скачать общий Word</span></button></div></div>
+<button type="button" id="export-course" class="btn secondary" aria-describedby="course-note" disabled><span>Скачать общий Word</span></button>
+<button type="button" id="export-schematics" class="btn secondary" aria-describedby="schematics-note" disabled><span>Скачать схемы АГ и ОК (.zip)</span></button></div></div>
+<p class="scope-note" id="schematics-note"><strong>Подробно проверен вариант № 6.</strong> ОКГ типа 2 на КТ337 с кварцем в обратной связи, двухтактный ОК на двух BLF177 с фазовыми контурами, пассивный интерполяционный ССЧ типа 1 и ФНЧ Чебышёва № 6 третьего порядка. Для других сочетаний отдельные главы могут быть доступны. Полный комплект для них требует отдельной проверки.</p>
 <p id="course-note" class="help" hidden></p>
+<details id="cover-data" class="ag-group" hidden><summary>Данные титульного листа</summary>
+<div class="fields">
+<label class="field"><span class="label">Фамилия, имя и отчество</span><span class="value"><input id="cover-name" maxlength="180"></span></label>
+<label class="field"><span class="label">Группа</span><span class="value"><input id="cover-group" maxlength="30"></span></label>
+<label class="field"><span class="label">Вариант</span><span class="value"><input id="cover-variant" maxlength="30"></span></label>
+<label class="field"><span class="label">Год</span><span class="value"><input id="cover-year" inputmode="numeric" maxlength="4"></span></label>
+</div></details>
 <p id="feedback" role="status" aria-live="polite"></p>
 <div id="empty" class="empty">Выбери вариант из списка или введи параметры и нажми «Рассчитать ССЧ».</div>
 <div id="result" hidden>
@@ -252,6 +263,7 @@ const sections = {
 let section = "ssc";
 const drafts = {ag:{}, ok:{}, ssc:{}, bkf:{}};
 const powerByVariant = new Map();
+const powerField = byId("fields-bkf").querySelector("[name=power_w]");
 const fileMode = location.protocol === "file:";
 const powerHint = byId("power-help").textContent;
 const fieldsOf = key => Array.from(byId("fields-" + key).querySelectorAll("input[name], select[name]"));
@@ -276,7 +288,10 @@ function parametersOf(row, key) {
 const submitButton = byId("calculate");
 const exportButton = byId("export");
 const courseButton = byId("export-course");
+const schematicsButton = byId("export-schematics");
 const variantSelect = byId("variant");
+const coverKeys = ["name", "group", "variant", "year"];
+byId("cover-year").value = new Date().getFullYear();
 const numberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 6 });
 
 let variants = [];
@@ -307,9 +322,43 @@ function sectionAvailable(key) {
   return !selectedVariant || Boolean(parametersOf(selectedVariant, key));
 }
 
+function hasExplicitPower() {
+  const preset = selectedVariant?.bkf?.power_w;
+  return powerByVariant.has(selectedVariant) || (preset != null && preset !== "");
+}
+
+function usesOkPower() {
+  return !hasExplicitPower() && sectionAvailable("bkf") && sectionAvailable("ok") &&
+    fieldsOf("ok").filter(field => field.required).every(field => field.value.trim());
+}
+
+function syncBkfPower() {
+  const manual = powerByVariant.get(selectedVariant);
+  const preset = selectedVariant?.bkf?.power_w;
+  const linked = usesOkPower();
+  const pairPower = linked ? drafts.ok.result?.data.result.pair_w : null;
+  const displayed = linked ? (pairPower == null ? "" : Number(pairPower.toFixed(3))) : (manual ?? preset ?? "");
+  powerField.value = String(displayed).replace(".", ",");
+  let hint = powerHint;
+  if (manual != null) hint = "Введено вручную. Очисти поле, чтобы вернуться к автоматическому выбору.";
+  else if (linked) hint = pairPower == null ? "Мощность двух плеч будет подставлена при расчёте ОК или БКФ."
+                                           : "Подставлена мощность двух плеч из ОК. Она обновляется при пересчёте каскада.";
+  else if (preset != null && preset !== "") hint = "Подставлена мощность из ведомости.";
+  byId("power-help").textContent = hint;
+}
+
 function courseworkSections() {
   return Object.keys(sections).filter(key => sectionAvailable(key) &&
     fieldsOf(key).filter(field => field.required).every(field => field.value.trim()));
+}
+
+function supportsSchematics(keys) {
+  if (keys.length !== Object.keys(sections).length) return false;
+  const ag = byId("fields-ag").elements;
+  const ok = byId("fields-ok").elements;
+  const bkf = byId("fields-bkf").elements;
+  return ag.transistor.value === "КТ337" && ok.transistor.value === "BLF177" &&
+    Number(bkf.filter_order.value) === 3 && Number(bkf.branch.value) === 6;
 }
 
 function sectionNames(keys) {
@@ -318,12 +367,17 @@ function sectionNames(keys) {
 
 function updateExportButtons() {
   const keys = courseworkSections();
+  const fullNote = keys.length === Object.keys(sections).length;
+  byId("cover-data").hidden = !fullNote;
   const note = byId("course-note");
   note.hidden = keys.length >= 2;
   note.textContent = keys.length < 2 ? "Общий Word можно собрать, когда заполнены хотя бы два раздела." : "";
   if (!downloadRequest) {
-    courseButton.querySelector("span").textContent = keys.length >= 2 ? "Скачать " + sectionNames(keys) : "Скачать общий Word";
+    schematicsButton.querySelector("span").textContent = "Скачать схемы АГ и ОК (.zip)";
+    const label = fullNote ? "Скачать пояснительную записку" : "Скачать " + sectionNames(keys);
+    courseButton.querySelector("span").textContent = keys.length >= 2 ? label : "Скачать общий Word";
   }
+  schematicsButton.disabled = fileMode || !!downloadRequest || !supportsSchematics(keys);
   courseButton.disabled = fileMode || keys.length < 2 || !!downloadRequest;
   exportButton.disabled = fileMode || !drafts[section].result || !!downloadRequest;
 }
@@ -344,6 +398,10 @@ function cancelRequests() {
 function invalidate() {
   cancelRequests();
   delete drafts[section].result;
+  if (section === "ok" && !hasExplicitPower()) {
+    delete drafts.bkf.result;
+    syncBkfPower();
+  }
   if (section === "ag") updateAgHints();
   clearResult("Параметры изменены. Нажми «" + calculateLabel() + "», чтобы обновить формулы.");
   notify("");
@@ -355,6 +413,10 @@ function readInputs(key = section) {
   for (const field of fields) {
     field.setCustomValidity("");
     const raw = field.value.trim().replace(",", ".");
+    if (field === powerField && usesOkPower()) {
+      values.power_w = drafts.ok.result?.data.result.pair_w ?? null;
+      continue;
+    }
     if (field.name === "transistor") {
       if (!raw) field.setCustomValidity("Выбери транзистор.");
       values.transistor = raw;
@@ -548,9 +610,16 @@ function post(url, inputs, signal) {
   });
 }
 
+async function fetchCalculation(key, inputs, signal) {
+  const response = await post(sections[key].api + "/calculate", inputs, signal);
+  if (!response.ok) throw await serverError(response);
+  return response.json();
+}
+
 async function calculate() {
   if (fileMode || !sectionAvailable(section)) return;
   invalidate();
+  if (section === "bkf") syncBkfPower();
   const inputs = readInputs();
   if (!inputs) {
     clearResult("Проверь исходные данные.");
@@ -565,11 +634,24 @@ async function calculate() {
   byId("result").setAttribute("aria-busy", "true");
   clearResult("Выполняется расчёт…");
   try {
-    const response = await post(sections[section].api + "/calculate", inputs, controller.signal);
-    if (!response.ok) throw await serverError(response);
-    const data = await response.json();
+    if (section === "bkf" && usesOkPower() && !drafts.ok.result) {
+      const okInputs = readInputs("ok");
+      if (!okInputs) return;
+      let okData;
+      try {
+        okData = await fetchCalculation("ok", okInputs, controller.signal);
+      } catch (error) {
+        throw new Error("Не удалось определить мощность двух плеч в ОК. " + friendlyError(error));
+      }
+      if (version !== edition) return;
+      drafts.ok.result = {data:okData, inputs:okInputs};
+      inputs.power_w = okData.result.pair_w;
+      syncBkfPower();
+    }
+    const data = await fetchCalculation(section, inputs, controller.signal);
     if (version !== edition) return;
     drafts[section].result = {data, inputs};
+    if (section === "ok") syncBkfPower();
     renderReport(data, inputs);
     notify("");
   } catch (error) {
@@ -598,22 +680,31 @@ function downloadName(response, fallbackName) {
   return (name || fallbackName).split(/[\/\\]/).pop();
 }
 
-async function exportReport(combined = false) {
+async function exportReport(mode = "section") {
   if (downloadRequest || fileMode) return;
   let inputs;
   let endpoint;
   let fallbackName;
-  const button = combined ? courseButton : exportButton;
+  let title;
+  const schematics = mode === "schematics";
+  const combined = mode !== "section";
+  const button = schematics ? schematicsButton : combined ? courseButton : exportButton;
   if (combined) {
     inputs = {};
     const keys = courseworkSections();
-    if (keys.length < 2) return;
+    if (keys.length < 2 || (schematics && !supportsSchematics(keys))) return;
     for (const key of keys) {
       inputs[key] = readInputs(key);
       if (!inputs[key]) return;
     }
-    endpoint = "/api/coursework/docx";
-    fallbackName = "Курсовая работа — " + sectionNames(keys) + ".docx";
+    if (inputs.ok && inputs.bkf && usesOkPower()) inputs.bkf.power_w = null;
+    endpoint = schematics ? "/api/schematics" : "/api/coursework/docx";
+    title = "Общий Word (" + sectionNames(keys) + ")";
+    if (keys.length === Object.keys(sections).length) {
+      inputs.student = Object.fromEntries(coverKeys.map(key => [key, byId("cover-" + key).value.trim()]));
+      title = schematics ? "Схемы АГ и ОК с перечнями элементов" : "Пояснительная записка";
+    }
+    fallbackName = title + (schematics ? ".zip" : ".docx");
   } else {
     const result = drafts[section].result;
     if (!result) return;
@@ -625,7 +716,7 @@ async function exportReport(combined = false) {
   const controller = new AbortController();
   downloadRequest = controller;
   updateExportButtons();
-  button.querySelector("span").textContent = "Готовим Word…";
+  button.querySelector("span").textContent = schematics ? "Готовим схемы…" : "Готовим Word…";
   notify("");
   try {
     const response = await post(endpoint, inputs, controller.signal);
@@ -640,7 +731,7 @@ async function exportReport(combined = false) {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    notify(combined ? "Общий Word (" + sectionNames(Object.keys(inputs)) + ") подготовлен к скачиванию." :
+    notify(combined ? "Готово к скачиванию: " + title + "." :
       "Раздел " + sections[section].name + " подготовлен к скачиванию.");
   } catch (error) {
     if (!controller.signal.aborted && version === edition) notify(friendlyError(error), true);
@@ -686,6 +777,13 @@ function refreshOptions() {
 
 function setPreset(row) {
   const previousVariant = selectedVariant;
+  if (row) {
+    for (const key of ["name", "group", "variant"]) byId("cover-" + key).value = row[key] ?? "";
+  }
+  if (!row && previousVariant) {
+    powerByVariant.delete(null);
+    if (hasExplicitPower() && powerField.value) powerByVariant.set(null, powerField.value);
+  }
   selectedVariant = row;
   for (const key of Object.keys(sections)) {
     if (!row && previousVariant && parametersOf(previousVariant, key)) {
@@ -696,7 +794,6 @@ function setPreset(row) {
     const params = row && parametersOf(row, key);
     for (const field of fieldsOf(key)) {
       let value = row && !params ? "" : (params?.[field.name] ?? field.defaultValue ?? field.dataset.default);
-      if (params && field.name === "power_w" && powerByVariant.has(row)) value = powerByVariant.get(row);
       const text = String(value ?? "");
       if ((key === "ag" || key === "ok") && field.tagName === "SELECT" && text && !Array.from(field.options).some(option => option.value === text)) {
         field.add(new Option(text, text));
@@ -707,9 +804,7 @@ function setPreset(row) {
   }
   updateAgHints(drafts.ag.result?.data);
   updateOkDefaults();
-  byId("power-help").textContent = row?.bkf?.power_w != null && !powerByVariant.has(row)
-    ? "Подставлена мощность из ведомости. Если мощность первой гармоники в согласованной нагрузке ГВВ уже рассчитана, укажи её здесь."
-    : powerHint;
+  syncBkfPower();
   byId("picker").open = false;
   byId("search").value = "";
   showSection();
@@ -756,6 +851,8 @@ function showSection(autoCalculate = true) {
     clearResult(messages[section]);
   } else if (draft.result) {
     renderReport(draft.result.data, draft.result.inputs);
+  } else if (autoCalculate && section === "bkf" && usesOkPower()) {
+    calculate();
   } else if (draft.edited) {
     clearResult("Нажми «" + calculateLabel() + "», чтобы обновить формулы по введённым значениям.");
   } else if (autoCalculate && selectedVariant) {
@@ -1004,13 +1101,14 @@ form.addEventListener("input", event => {
   if (section === "ag" && (field.name === "transistor" || field.name === "quartz_khz")) delete draft.lastChoices;
   if (section === "ok" && field.name === "transistor") updateOkDefaults();
   if (field.name === "power_w") {
-    if (selectedVariant) powerByVariant.set(selectedVariant, field.value);
-    byId("power-help").textContent = powerHint;
+    if (field.value.trim()) powerByVariant.set(selectedVariant, field.value);
+    else powerByVariant.delete(selectedVariant);
   }
   draft.edited = true;
   updateVariantTitle();
   invalidate();
 });
+powerField.addEventListener("blur", syncBkfPower);
 byId("search").addEventListener("input", refreshOptions);
 byId("search").addEventListener("keydown", event => {
   if (event.key === "Enter") {
@@ -1024,7 +1122,9 @@ variantSelect.addEventListener("change", () => {
 });
 form.addEventListener("submit", event => { event.preventDefault(); calculate(); });
 exportButton.addEventListener("click", () => exportReport());
-courseButton.addEventListener("click", () => exportReport(true));
+courseButton.addEventListener("click", () => exportReport("course"));
+schematicsButton.addEventListener("click", () => exportReport("schematics"));
+byId("cover-data").addEventListener("input", () => downloadRequest?.abort());
 document.querySelectorAll(".tab[data-section]").forEach(button => {
   button.addEventListener("click", () => selectSection(button.dataset.section));
 });

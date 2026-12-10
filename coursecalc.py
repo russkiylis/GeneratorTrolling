@@ -28,7 +28,7 @@ DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.docume
 CHAPTER_FILES = {key: f'Раздел {number} — {title}.docx' for key, (number, _, title) in CHAPTERS.items()}
 
 
-def get_model(params, section='ssc'):
+def get_model(params, section='ssc', *, output_power_w=None):
     if section == 'ok':
         if not isinstance(params, dict) or not {'transistor', 'lower_mhz', 'upper_mhz'} <= params.keys():
             raise ValueError('Для ОК укажи транзистор и обе границы рабочего диапазона.')
@@ -41,7 +41,7 @@ def get_model(params, section='ssc'):
     if section == 'bkf':
         if not isinstance(params, dict) or not {'lower_mhz', 'upper_mhz', 'overlap', 'branch'} <= params.keys():
             raise ValueError('Для БКФ укажи границы диапазона, коэффициент перекрытия и номер фильтра.')
-        return bkf.calculate(params)
+        return bkf.calculate(params, output_power_w=output_power_w)
     if not isinstance(params,dict) or set(params)!=set(DEFAULTS):
         raise ValueError('Для расчёта нужны частота кварца, границы диапазона, шаг и максимальный порядок.')
     return calculate(params)
@@ -54,17 +54,37 @@ def get_coursework_models(params):
         if section not in params:
             continue
         try:
-            models[section] = get_model(params.get(section), section)
+            power = models['ok']['result']['pair_w'] if section == 'bkf' and 'ok' in models else None
+            models[section] = get_model(params[section], section, output_power_w=power)
         except ValueError as exc:
             raise ValueError(f'{name}: {exc}') from exc
     return models
 
 
-def make_word(model, path, *, coursework=False):
+def get_schematic_models(sections):
+    if not isinstance(sections, dict) or sections.keys() != CHAPTERS.keys():
+        raise ValueError('Для комплекта схем нужны исходные данные всех четырёх разделов: АГ, ОК, ССЧ и БКФ.')
+    inputs = {}
+    for key, (_, short, _) in CHAPTERS.items():
+        section = sections[key]
+        if not isinstance(section, dict) or section.get('section', key) != key:
+            raise ValueError(f'Проверь исходные данные раздела {short}.')
+        params = section.get('inputs', section)
+        if not isinstance(params, dict) or not params:
+            raise ValueError(f'Заполни исходные данные раздела {short}.')
+        if key == 'ag' and not {'transistor', 'quartz_khz'} <= params.keys():
+            raise ValueError('Для схемы АГ укажи транзистор и частоту кварца.')
+        if key == 'bkf' and section.get('power_source') == 'ok':
+            params = {**params, 'power_w': None}
+        inputs[key] = params
+    return get_coursework_models(inputs)
+
+
+def make_word(model, path, *, coursework=False, student=None):
     try:
         from word_section import export_coursework_docx, export_docx
         if coursework:
-            export_coursework_docx(model, path)
+            export_coursework_docx(model, path, student=student)
         else:
             export_docx(model, path)
     except ModuleNotFoundError as exc:
@@ -95,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options','nosniff')
         if download:
             ascii_name = next((key.upper() + '.docx' for key, filename in CHAPTER_FILES.items()
-                               if download == filename), 'Coursework.docx')
+                               if download == filename), 'Schematics.zip' if media == 'application/zip' else 'Coursework.docx')
             self.send_header('Content-Disposition',f"attachment; filename={ascii_name}; filename*=UTF-8''"+quote(download,safe=''))
         self.end_headers()
         self.wfile.write(body)
@@ -116,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
         prefix = '/api/' if section == 'ssc' else f'/api/{section}/'
         route = url.path.removeprefix(prefix) if url.path.startswith(prefix) else ''
         coursework = url.path == '/api/coursework/docx'
+        schematics = url.path == '/api/schematics'
         is_figure = route.startswith('figure/') and route[7:] in FIGURE_KEYS[section]
         if self.command=='GET':
             if url.path=='/':
@@ -139,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.reply(b'','text/plain',404)
             return
-        if route not in ('docx', 'calculate') and not is_figure and not coursework:
+        if route not in ('docx', 'calculate') and not is_figure and not coursework and not schematics:
             self.reply(b'','text/plain',404)
             return
         if self.headers.get_content_type()!='application/json':
@@ -149,15 +170,28 @@ class Handler(BaseHTTPRequestHandler):
         if not 0<size<=16384:
             raise ValueError('Некорректный размер запроса.')
         payload = json.loads(self.rfile.read(size))
+        student = payload.pop('student', None) if (coursework or schematics) and isinstance(payload, dict) else None
+        if schematics:
+            from schematics import write_schematics
+            models = get_schematic_models(payload)
+            with tempfile.TemporaryDirectory(prefix='coursecalc-schematics-') as directory:
+                filename = 'Схемы АГ и ОК с перечнями элементов.zip'
+                out = Path(directory) / filename
+                write_schematics(models, student, out)
+                self.reply(out.read_bytes(), 'application/zip', download=filename)
+            return
         model = get_coursework_models(payload) if coursework else get_model(payload, section)
         if route=='calculate':
             self.reply(json_data(model),'application/json')
         elif route == 'docx' or coursework:
             with tempfile.TemporaryDirectory(prefix='coursecalc-word-') as directory:
                 out=Path(directory)/'section.docx'
-                make_word(model, out, coursework=coursework)
-                self.reply(out.read_bytes(), DOCX_MIME,
-                           download=coursework_title(model) + '.docx' if coursework else CHAPTER_FILES[section])
+                make_word(model, out, coursework=coursework, student=student)
+                filename = CHAPTER_FILES[section]
+                if coursework:
+                    title = 'Пояснительная записка' if model.keys() == CHAPTERS.keys() else coursework_title(model)
+                    filename = title + '.docx'
+                self.reply(out.read_bytes(), DOCX_MIME, download=filename)
         else:
             self.reply_figure(route[7:], model)
 
@@ -191,6 +225,7 @@ def write_output(path,model):
 
 
 def run_cli(args):
+    record = None
     if args.input:
         if args.variant is not None or args.group is not None:
             raise ValueError('Выбери один источник: ведомость или JSON с параметрами.')
@@ -226,7 +261,10 @@ def run_cli(args):
             params['power_w'] = args.power_w
         if args.load_ohm is not None:
             params['load_ohm'] = args.load_ohm
-    model=get_model(params, args.section)
+    power = None
+    if args.section == 'bkf' and record and record.get('ok') and bkf.power_unspecified(params):
+        power = ok_calc.calc_ok(record['ok'])['pair_w']
+    model = get_model(params, args.section, output_power_w=power)
     if args.out:
         write_output(args.out,model)
         print(Path(args.out).expanduser().resolve())
@@ -253,9 +291,18 @@ def main():
     calc.add_argument('--input',help='JSON с исходными параметрами выбранного раздела.')
     calc.add_argument('--out',help='Файл .docx или .json. Без файла формулы печатаются в терминале.')
     combine = modes.add_parser('combine', help='Собрать общий Word из готовых глав АГ, ОК, ССЧ и БКФ.')
-    for section, (_, short, _) in CHAPTERS.items():
-        combine.add_argument(f'--{section}', type=Path, help=f'JSON с готовой главой {short}.')
+    schematics = modes.add_parser('schematics', help='Выпустить схемы АГ и ОК с перечнями элементов.')
+    for mode in (combine, schematics):
+        mode.add_argument('--student', help='Фамилия и инициалы студента.')
+        mode.add_argument('--group', help='Группа студента.')
+        mode.add_argument('--variant', help='Номер варианта. Вместе с группой позволяет взять ФИО из ведомости.')
+        for section, (_, short, _) in CHAPTERS.items():
+            required = mode is schematics
+            description = f'JSON с параметрами или готовой главой {short}.' if required else f'JSON с готовой главой {short}.'
+            mode.add_argument(f'--{section}', type=Path, required=required, help=description)
+    combine.add_argument('--year', help='Год на титульном листе. По умолчанию текущий.')
     combine.add_argument('--out', type=Path, required=True, help='Общий файл .docx.')
+    schematics.add_argument('--out', type=Path, required=True, help='Архив схем и перечней .zip.')
     server=modes.add_parser('serve',help='Открыть калькулятор в браузере')
     server.add_argument('--port',type=int,default=0,help='Локальный порт, по умолчанию — свободный')
     server.add_argument('--no-browser',action='store_true')
@@ -263,8 +310,8 @@ def main():
     if args.mode=='calc':
         run_cli(args)
         return
-    if args.mode == 'combine':
-        if args.out.suffix.lower() != '.docx':
+    if args.mode in ('combine', 'schematics'):
+        if args.mode == 'combine' and args.out.suffix.lower() != '.docx':
             raise ValueError('Для общей курсовой выбери имя файла с расширением .docx.')
         models = {}
         for section, (_, name, _) in CHAPTERS.items():
@@ -276,7 +323,18 @@ def main():
                 models[section] = json.loads(source.read_text(encoding='utf-8-sig'))
             except (ValueError, OSError) as exc:
                 raise ValueError(f'{name}: не удалось прочитать {source}: {exc}') from exc
-        make_word(models, args.out, coursework=True)
+        student = {key: value for key, value in (('name', args.student), ('group', args.group),
+                   ('variant', args.variant), ('year', getattr(args, 'year', None))) if value}
+        if models.keys() == CHAPTERS.keys() and args.group and args.variant and not args.student:
+            for row in variants():
+                if (str(row['group']), str(row['variant'])) == (args.group, args.variant):
+                    student['name'] = row['name']
+                    break
+        if args.mode == 'schematics':
+            from schematics import write_schematics
+            write_schematics(get_schematic_models(models), student, args.out)
+        else:
+            make_word(models, args.out, coursework=True, student=student)
         print(args.out.expanduser().resolve())
         return
     with ThreadingHTTPServer(('127.0.0.1',args.port),Handler) as http:

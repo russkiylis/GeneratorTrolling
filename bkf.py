@@ -401,8 +401,17 @@ def _report(v, r):
     return blocks
 
 
-def calculate(params):
+def power_unspecified(params):
+    power = params.get("power_w")
+    return power is None or (isinstance(power, str) and not power.strip())
+
+
+def calculate(params, *, output_power_w=None):
     """Расчёт БКФ и редактируемая глава из тех же блоков, которые выводятся в браузере."""
+    from_output_stage = (output_power_w is not None and isinstance(params, dict)
+                         and power_unspecified(params))
+    if from_output_stage:
+        params = {**params, "power_w": output_power_w}
     values = _parameters(params)
     try:
         result = _model(values)
@@ -412,4 +421,24 @@ def calculate(params):
         blocks = _report(values, result)
     except ArithmeticError:
         raise ValueError("Проверь порядок величин частот, сопротивления и мощности.") from None
-    return {"section": "bkf", "inputs": values, "result": result, "blocks": blocks}
+    model = {"section": "bkf", "inputs": values, "result": result, "blocks": blocks}
+    if from_output_stage:
+        model["power_source"] = "ok"
+    return model
+
+
+def with_output_power(model, power_w):
+    """Обновить проверку конденсаторов при сборке БКФ с сохранённой главой ОК."""
+    inputs = model["inputs"]
+    if (power_w is None or inputs.get("power_w") == power_w
+            or (model.get("power_source") != "ok" and not power_unspecified(inputs))):
+        return model
+    updated = calculate({**inputs, "power_w": None}, output_power_w=power_w)
+    # До рисунка с номиналами расчёт не зависит от выходной мощности.
+    def after_nominals(blocks):
+        return next((i + 1 for i, b in enumerate(blocks) if b.get("key") == "bkf_nominals"), None)
+
+    start = after_nominals(model["blocks"])
+    if start is not None:
+        updated["blocks"] = model["blocks"][:start] + updated["blocks"][after_nominals(updated["blocks"]):]
+    return updated

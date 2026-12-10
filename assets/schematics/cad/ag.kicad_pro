@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "filename": "АГ.kicad_pro",
+    "version": 1
+  },
+  "schematic": {
+    "drawing": {
+      "default_line_thickness": 21.65
+    },
+    "page_layout_descr_file": "Рамка-АГ.kicad_wks"
+  },
+  "sheets": [
+    [
+      "51a6dcc9-6724-5bdb-96f0-da57ffd1a005",
+      "Корневой лист"
+    ]
+  ]
+}

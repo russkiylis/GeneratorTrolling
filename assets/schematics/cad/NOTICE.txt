@@ -1,0 +1,5 @@
+Рамка portrait.kicad_wks и её копии Рамка-АГ.kicad_wks и Рамка-ОК.kicad_wks основаны на шаблоне gost_portrait.kicad_wks из KiCad Templates (KiCad Library Team).
+Исходный проект: https://gitlab.com/kicad/libraries/kicad-templates
+Условия для библиотеки и исключение для создаваемой документации: https://www.kicad.org/libraries/license/
+Рамка распространяется по CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+В проекте GeneratorTrolling изменены начертания надписей и поля основной надписи, добавлена графа перевёрнутого обозначения.

@@ -4,11 +4,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from docx import Document
 
-from coursecalc import get_model
+from coursecalc import get_coursework_models, get_model, run_cli
 from word_section import export_coursework_docx
 
 
@@ -16,22 +18,71 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CombinedDocumentTests(unittest.TestCase):
+    def test_bank_follows_both_arms_unless_power_is_set(self):
+        variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[2]
+        for line in (6.3, 9.4):
+            params = {"bkf": variant["bkf"], "ok": dict(variant["ok"], w1_ohm=line)}
+            chapters = get_coursework_models(params)
+            power = chapters["ok"]["result"]["pair_w"]
+            self.assertAlmostEqual(power, 2 * chapters["ok"]["result"]["p1_w"])
+            self.assertEqual(chapters["bkf"]["inputs"]["power_w"], power)
+            self.assertEqual(chapters["bkf"]["power_source"], "ok")
+            params["bkf"] = dict(variant["bkf"], power_w=100)
+            bank = get_coursework_models(params)["bkf"]
+            self.assertEqual(bank["inputs"]["power_w"], 100)
+            self.assertNotIn("power_source", bank)
+        standalone = get_coursework_models({"bkf": variant["bkf"], "ssc": variant["params"]})
+        self.assertIsNone(standalone["bkf"]["inputs"]["power_w"])
+
+    def test_saved_variant_bank_uses_new_output_stage_in_combined_word(self):
+        variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[2]
+        updated_ok = get_model(dict(variant["ok"], w1_ohm=9.4), "ok")
+        self.assertAlmostEqual(updated_ok["result"]["pair_w"], 244.68971, places=5)
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "bank.json"
+            args = SimpleNamespace(section="bkf", input=None, variant=int(variant["variant"]),
+                                   group=variant["group"], power_w=None, load_ohm=None, out=target)
+            with patch("coursecalc.variants", return_value=[variant]), patch("builtins.print"):
+                run_cli(args)
+            bank = json.loads(target.read_text(encoding="utf-8"))
+            self.assertAlmostEqual(bank["inputs"]["power_w"], 350.85765, places=5)
+            self.assertEqual(bank["power_source"], "ok")
+            bank["blocks"].insert(1, {"type": "paragraph", "text": "Сохранённое введение к БКФ."})
+            target = Path(directory) / "course.docx"
+            export_coursework_docx({"bkf": bank, "ok": updated_ok}, target)
+            doc = Document(target)
+            self.assertTrue(any(p.text == "Сохранённое введение к БКФ." for p in doc.paragraphs))
+            self.assertTrue(any("244,69 Вт" in p.text for p in doc.paragraphs))
+            equations = ["".join(eq.itertext()) for eq in doc.element.xpath(".//m:oMath")]
+            self.assertTrue(any("244,69" in eq and "кВ·А" in eq for eq in equations))
+            self.assertFalse(any("350,858" in eq for eq in equations))
+
     def test_output_stage_stays_between_oscillator_and_synth_in_full_document(self):
         variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[2]
         chapters = {key: get_model(variant[key if key != "ssc" else "params"], key)
                     for key in ("bkf", "ssc", "ok", "ag")}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "four-chapters.docx"
-            export_coursework_docx(chapters, path)
+            export_coursework_docx(chapters, path, student={"name": "Пример И. И.", "group": "0000",
+                                                           "variant": "3", "year": "2026"})
             doc = Document(path)
             headings = [p.text for p in doc.paragraphs if p.style.name == "Lab Heading1"]
-            self.assertEqual(headings, [f"{i}. " + chapters[key]["blocks"][0]["text"]
-                                       for i, key in enumerate(("ag", "ok", "ssc", "bkf"), 1)])
+            calculations = [f"{i}. " + chapters[key]["blocks"][0]["text"]
+                            for i, key in enumerate(("ag", "ok", "ssc", "bkf"), 1)]
+            self.assertEqual(headings, ["Аннотация", "Введение", "Структурная схема радиопередающего устройства",
+                                        *calculations, "Заключение", "Список литературы"])
+            self.assertTrue(doc.sections[0].different_first_page_header_footer)
+            body = "\n".join(p.text for p in doc.paragraphs)
+            for value in ("Пример И. И.", "0000", "Summary", "Содержание", "Шахгильдян", "КТ337"):
+                self.assertIn(value, body)
+            self.assertEqual(len(doc.element.xpath(".//w:hyperlink[starts-with(@w:anchor,'GTSection')]")),
+                             len(doc.element.xpath(".//w:bookmarkStart[starts-with(@w:name,'GTSection')]")))
+            self.assertTrue(doc.element.xpath(".//w:instrText[contains(text(),'PAGEREF')]"))
             expected_figures = [b for model in chapters.values() for b in model["blocks"]
                                 if b["type"] == "figure"]
-            self.assertEqual(len(doc.inline_shapes), len(expected_figures))
+            self.assertEqual(len(doc.inline_shapes), len(expected_figures) + 1)
             captions = [p.text.split()[1] for p in doc.paragraphs if p.text.startswith("Рисунок ")]
-            self.assertEqual(captions, [str(i + 1) for i in range(len(expected_figures))])
+            self.assertEqual(captions, [str(i + 1) for i in range(len(doc.inline_shapes))])
             self.assertTrue(doc.element.xpath(".//m:f"))
             phase_tables = [table for table in doc.tables
                             if any(cell.text == "0,548" for row in table.rows for cell in row.cells)]

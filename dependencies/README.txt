@@ -8,6 +8,6 @@ https://www.python.org/downloads/release/python-31317/
 windows-arm64, windows-x64, windows-x86 — полные сборки CPython 3.13.17 с venv и ensurepip из дистрибутива Python Software Foundation.
 https://www.python.org/ftp/python/3.13.17/windows-3.13.17.json
 
-wheels — готовые пакеты python-docx, lxml, Pillow, resvg-py и typing_extensions из PyPI, включая библиотеки для каждой из пяти платформ. Версии и разрешённые SHA-256 перечислены в requirements.txt в корне калькулятора. Запускалки сверяют SHA-256 комплекта Python перед установкой. pip проверяет SHA-256 пакетов и устанавливает их с отключёнными сетевыми индексами. Условия лицензий находятся в архивах поставщиков.
+wheels — готовые пакеты python-docx, lxml, Pillow, resvg-py, typing_extensions, ReportLab, pypdf и charset-normalizer из PyPI, включая библиотеки для каждой из пяти платформ. Версии и разрешённые SHA-256 перечислены в requirements.txt в корне калькулятора. Запускалки сверяют SHA-256 комплекта Python перед установкой. pip проверяет SHA-256 пакетов и устанавливает их с отключёнными сетевыми индексами. Условия лицензий находятся в архивах поставщиков.
 
 На Mac официальный установщик размещает Python в /Library/Frameworks/Python.framework и запрашивает разрешение администратора. Библиотеки калькулятора при установке через запускалку хранятся в библиотеке пользователя (Library/Application Support/StasikDestroyer). В Windows Python и библиотеки при установке из комплекта сохраняются в LocalAppData/StasikDestroyer.

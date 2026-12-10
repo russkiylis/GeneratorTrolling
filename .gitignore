@@ -8,6 +8,8 @@
 *.xlsx
 *.docx
 *.pdf
+!/assets/schematics/cad/ag-frame.pdf
+!/assets/schematics/cad/ok-frame.pdf
 ~$*
 
 # Локальные окружения и кэши

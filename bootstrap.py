@@ -39,9 +39,12 @@ def probe():
                 package, expected = line.split()[0].split("==")
                 if version(package) != expected:
                     raise RuntimeError(f"Для {package} требуется версия {expected}.")
+        from charset_normalizer import from_bytes
         from PIL import Image
         from docx import Document
         from lxml import etree
+        from pypdf import PdfReader
+        from reportlab.pdfgen.canvas import Canvas
         from resvg_py import svg_to_bytes
         from io import BytesIO
 
@@ -50,6 +53,13 @@ def probe():
         png = svg_to_bytes(svg_string='<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>')
         with Image.open(BytesIO(png)) as diagram:
             diagram.load()
+        buffer = BytesIO()
+        canvas = Canvas(buffer)
+        canvas.drawString(10, 10, "PDF")
+        canvas.save()
+        buffer.seek(0)
+        if len(PdfReader(buffer).pages) != 1 or from_bytes(b"PDF").best() is None:
+            raise RuntimeError("Не удалось открыть пробный лист схемы.")
         return 0
     except Exception as exc:
         print(str(exc), file=sys.stderr)
@@ -93,7 +103,7 @@ def installation_lock(path):
 
 
 def consent():
-    print("Для расчётов и выгрузки Word нужны библиотеки python-docx, lxml, Pillow и resvg-py.")
+    print("Для расчётов, выгрузки Word и печати схем нужны библиотеки из офлайн-комплекта калькулятора.")
     try:
         answer = input("Установить недостающие компоненты из папки dependencies? [д/н] ").strip().casefold()
     except EOFError:
@@ -136,13 +146,22 @@ def main(args):
     if approved:
         args = args[1:]
     has_catalog = any((ROOT / name).is_file() for name in ("Варианты.json", "Варианты.example.json"))
-    if not has_catalog or not all((ROOT / name).is_file() for name in (
+    cad = ROOT / "assets" / "schematics" / "cad"
+    schematic_files = [cad / f"{unit}{suffix}" for unit in ("ag", "ok")
+                       for suffix in ("-frame.pdf", ".kicad_pro", ".kicad_sch.in", ".kicad_sym.in", ".sym-lib-table")]
+    missing_file = not all((ROOT / name).is_file() for name in (
         "coursecalc.py", "chapters.py", "ag.py", "ag_report.py", "ssc.py", "bkf.py", "figures.py", "word_section.py",
         "ok_calc.py", "ok_report.py", "assets/ok_fet.png", "assets/ok_phase.png", "assets/ok_stage.png",
-        "assets/ok_stage_match2.png",
-        "requirements.txt", "ssc_mathml_to_omml.xsl",
+        "assets/ok_stage_match2.png", "assets/rpu_structure.png",
+        "note_cover.py", "note_text.py", "note_contents.py",
+        "schematics.py", "schematic_cad.py", "schematic_parts.py",
+        "assets/schematics/fonts/LETIDraftA-Italic.ttf", "assets/schematics/fonts/LETIDraftA-Regular.ttf",
+        "assets/schematics/fonts/LICENSE", "assets/schematics/fonts/README.md",
+        "assets/schematics/cad/portrait.kicad_wks", "assets/schematics/cad/drawing-fonts.kicad_inc",
+        "assets/schematics/cad/NOTICE.txt", "requirements.txt", "ssc_mathml_to_omml.xsl",
         "formatting/spec.json", "labdocx/builder.py", "Калькулятор курсовой.html",
-    )):
+    ))
+    if not has_catalog or missing_file or not all(path.is_file() for path in schematic_files):
         raise RuntimeError("Файлы калькулятора распакованы не полностью. Распакуй ZIP целиком и повтори запуск.")
     directory = environment_dir()
     python = directory / ("Scripts/python.exe" if os.name == "nt" else "bin/python")

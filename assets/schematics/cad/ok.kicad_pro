@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "filename": "ОК.kicad_pro",
+    "version": 1
+  },
+  "schematic": {
+    "drawing": {
+      "default_line_thickness": 21.65
+    },
+    "page_layout_descr_file": "Рамка-ОК.kicad_wks",
+    "subpart_first_id": 49,
+    "subpart_id_separator": 46
+  },
+  "sheets": [
+    [
+      "38b47350-9a91-5c16-bf24-3c6414848edf",
+      "Корневой лист"
+    ]
+  ]
+}

@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -173,7 +174,7 @@ def append_section(builder, model, *, chapter_number=None):
                 raise ValueError(f"Неизвестный тип блока в разделе: {kind}")
 
 
-def _write_chapters(models, destination, title):
+def _write_chapters(models, destination, title, *, student=None):
     destination = Path(destination).expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".chapter-word-", dir=destination.parent) as temp:
@@ -182,10 +183,44 @@ def _write_chapters(models, destination, title):
         builder.document.core_properties.title = title
         builder.document.core_properties.author = ""
         builder.document.core_properties.comments = ""
+        complete = {model.get("section", "ssc") for model in models} == CHAPTERS.keys()
+        if complete:
+            from note_cover import add_cover_and_assignment
+            from note_contents import add_contents, finish_contents, cache_contents_pages
+            from note_text import add_abstract, add_intro, add_end
+
+            if student is not None and not isinstance(student, dict):
+                raise ValueError("Для титульного листа укажи ФИО, группу и вариант.")
+            identity = {}
+            for key, limit in (("name", 180), ("group", 30), ("variant", 30), ("year", 4)):
+                value = (student or {}).get(key)
+                if value is None or value == "":
+                    continue
+                if not isinstance(value, (str, int)) or len(str(value)) > limit or any(ord(c) < 32 for c in str(value)):
+                    raise ValueError("Проверь данные титульного листа.")
+                identity[key] = str(value).strip()
+            identity.setdefault("year", str(date.today().year))
+            if not re.fullmatch(r"[0-9]{4}", identity["year"]):
+                raise ValueError("Год на титульном листе должен состоять из четырёх цифр.")
+            sections = {model.get("section", "ssc"): model for model in models}
+            builder.document.core_properties.author = identity.get("name", "")
+            page = builder.document.sections[0]
+            page.left_margin, page.right_margin = Mm(30), Mm(15)
+            page.top_margin = page.bottom_margin = Mm(20)
+            page.different_first_page_header_footer = True
+            add_cover_and_assignment(builder, sections, identity)
+            add_abstract(builder, sections)
+            contents = add_contents(builder)
+            add_intro(builder, sections)
         for model in models:
             append_section(builder, model)
+        if complete:
+            add_end(builder, sections)
+            page_fields = finish_contents(builder, contents)
         target = root / "section.docx"
         builder.save(target)
+        if complete:
+            cache_contents_pages(builder, target, page_fields)
         os.replace(target, destination)
 
 
@@ -194,8 +229,8 @@ def export_docx(model: dict, destination: Path) -> None:
     _write_chapters([model], destination, model["blocks"][0]["text"])
 
 
-def export_coursework_docx(models: dict, destination: Path) -> None:
-    """Assemble saved chapter models without recalculating their report blocks."""
+def export_coursework_docx(models: dict, destination: Path, *, student=None) -> None:
+    """Собрать главы, уточнив зависимую мощность БКФ по включённому в документ ОК."""
     title = coursework_title(models)
     chapters = []
     for section, (_, name, _) in CHAPTERS.items():
@@ -209,5 +244,8 @@ def export_coursework_docx(models: dict, destination: Path) -> None:
                 or not isinstance(blocks, list) or not blocks or not isinstance(blocks[0], dict)
                 or blocks[0].get("type") != "heading" or not blocks[0].get("text")):
             raise ValueError(f"{name}: нужен сохранённый JSON расчёта с блоками главы.")
+        if section == "bkf" and "ok" in models:
+            from bkf import with_output_power
+            model = with_output_power(model, models["ok"]["result"].get("pair_w"))
         chapters.append(model)
-    _write_chapters(chapters, destination, title)
+    _write_chapters(chapters, destination, title, student=student)
