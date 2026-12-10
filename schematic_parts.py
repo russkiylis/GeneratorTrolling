@@ -15,7 +15,6 @@ _UNIT_NAMES = {"ag": ("АГ", "Опорный кварцевый генерат�
 _GROUPS = {
     "C": "Конденсаторы", "L": "Катушки индуктивности", "R": "Резисторы",
     "VT": "Транзисторы", "ZQ": "Кварцевый резонатор", "TW": "Трансформаторы на длинных линиях",
-    "X": "Соединители",
 }
 
 
@@ -29,7 +28,7 @@ def _qty(value, unit):
 
 
 def build_parts(unit, model):
-    """Одна запись на физическую позицию Э3, включая разъёмы."""
+    """Позиции деталей расчётного узла для перечня ПЭ3."""
     inputs, result = model["inputs"], model["result"]
     parts = []
 
@@ -60,7 +59,6 @@ def build_parts(unit, model):
             add(f"R{i}", selected[key], "Ом")
         add("VT1", inputs["transistor"])
         add("ZQ1", inputs["quartz_khz"], "кГц")
-        add("X1", "3 контакта")
     elif unit == "ok":
         if inputs["transistor"] == "2Т950Б":
             caps = (("C1 C2", "ckor_nom_pf", "пФ"), ("C3 C4", "cbal_nom_pf", "пФ"),
@@ -79,7 +77,6 @@ def build_parts(unit, model):
         add("VT1 VT2", inputs["transistor"])
         add("TW1", f'{result["cable2"]}, {_qty(result["w2_ohm"], "Ом")}')
         add("TW2", f'{result["cable1"]}, {_qty(inputs["w1_ohm"], "Ом")}')
-        add("X1 X2 X3", "2 контакта")
     else:
         raise ValueError("Перечень поддерживает АГ и ОК.")
     return parts

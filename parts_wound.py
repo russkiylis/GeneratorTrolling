@@ -1,4 +1,4 @@
-"""Номенклатура моточных изделий, резонаторов, полупроводников и соединителей для ПЭ3."""
+"""Номенклатура моточных изделий, резонаторов и полупроводников для ПЭ3."""
 from math import pi, sqrt
 
 from ssc import _format
@@ -98,15 +98,4 @@ def wound_designation(unit, ref, model, value):
     if ref.startswith("TW"):
         role = "входной" if ref == "TW1" else "выходной"
         return f"ТДЛ {role}, кабель {value}"
-    if ref.startswith("X"):
-        # Межблочные внутриприборные соединения. Импеданс ВЧ-тракта задаёт
-        # линия. Волновое сопротивление разъёму питания и штыревой паре не присваивается.
-        # https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-mkdsn-15-3-508-1729131
-        # https://www.phoenixcontact.com/en-gb/products/printed-circuit-board-terminal-mkdsn-15-2-508-1729128
-        # https://www.phoenixcontact.com/en-us/products/pcb-header-mstba-25-2-g-508-1757242
-        if unit == "ag":
-            return "Клеммник MKDSN 1,5/3-5,08 (1729131)"
-        if ref == "X2":
-            return "Клеммник MKDSN 1,5/2-5,08 (1729128)"
-        return "Вилка MSTBA 2,5/2-G-5,08 (1757242)"
-    raise ValueError(f"Неизвестная позиция моточного изделия или соединителя: {ref}")
+    raise ValueError(f"Неизвестная позиция в перечне элементов: {ref}")

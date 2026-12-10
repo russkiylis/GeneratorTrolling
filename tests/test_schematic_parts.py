@@ -22,13 +22,13 @@ class SchematicPartsTests(unittest.TestCase):
             "C1": "390 нФ", "C2": "15 нФ", "C3": "2,2 мкФ", "C4": "2,7 нФ",
             "C5": "56 нФ", "C6": "330 нФ", "L1": "33 мкГн", "L2": "5,1 мГн",
             "R1": "43 кОм", "R2": "33 кОм", "R3": "3,9 кОм", "R4": "470 Ом",
-            "VT1": "КТ337", "ZQ1": "750 кГц", "X1": "3 контакта",
+            "VT1": "КТ337", "ZQ1": "750 кГц",
         })
 
     def test_ok_recalculated_lines_ballast_and_phase_components(self):
         result = calc_ok(dict(transistor="BLF177", w1_ohm=9.4))
         parts = build_parts("ok", dict(inputs=result["inputs"], result=result))
-        self.assertEqual(len({p["ref"] for p in parts}), 24)
+        self.assertEqual(len({p["ref"] for p in parts}), 21)
         by_ref = {p["ref"]: p for p in parts}
         self.assertEqual(by_ref["TW1"]["value"], result["cable2"] + ", 18,8 Ом")
         self.assertEqual(by_ref["TW2"]["value"], result["cable1"] + ", 9,4 Ом")
@@ -37,7 +37,7 @@ class SchematicPartsTests(unittest.TestCase):
         self.assertIn(("L1-L4", by_ref["L1"]["name"], "4", ""), _parts_rows(parts))
         self.assertIn(by_ref["L1"]["value"], by_ref["L1"]["name"])
 
-    def test_both_catalog_profiles_have_a_designation_per_symbol(self):
+    def test_both_catalog_profiles_list_only_circuit_parts(self):
         from coursecalc import get_schematic_models
         path = Path(__file__).resolve().parents[1] / "Варианты.example.json"
         for row in json.loads(path.read_text(encoding="utf-8"))[-2:]:
@@ -46,6 +46,10 @@ class SchematicPartsTests(unittest.TestCase):
             for unit in ("ag", "ok"):
                 parts = build_parts(unit, models[unit])
                 rows = _parts_rows(parts)
+                expected_count = 14 if unit == "ag" else (20 if row["ok"]["transistor"] == "2Т950Б" else 21)
+                self.assertEqual(len(parts), expected_count)
+                self.assertFalse(any(p["ref"].startswith("X") for p in parts))
+                self.assertNotIn("Соединители", [r[1] for r in rows])
                 for p in parts:
                     with self.subTest(profile=row["variant"], unit=unit, ref=p["ref"]):
                         self.assertTrue(p["name"].strip())
@@ -95,7 +99,9 @@ class SchematicPartsTests(unittest.TestCase):
             word = folder / "АГ — перечень элементов.docx"
             editable = "".join(Document(word)._element.xpath("//w:t/text()"))
             for text in (printed, editable):
-                for expected in ("330 нФ", "ЛЭТИ.1234.312.01 ПЭ3", "Иванов А. Б.", "750 кГц", "X1"):
+                self.assertNotIn("X1", text)
+                self.assertNotIn("Клеммник", text)
+                for expected in ("330 нФ", "ЛЭТИ.1234.312.01 ПЭ3", "Иванов А. Б.", "750 кГц", "ZQ1"):
                     self.assertIn(expected, text)
             with ZipFile(word) as z:
                 self.assertEqual(sum(n.endswith(".odttf") for n in z.namelist()), 2)
