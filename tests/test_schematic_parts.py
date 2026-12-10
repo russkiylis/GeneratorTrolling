@@ -8,7 +8,7 @@ from pypdf import PdfReader
 
 from ag import calculate
 from ok_calc import calc_ok
-from schematic_parts import build_parts, write_parts
+from schematic_parts import _parts_rows, build_parts, write_parts
 
 
 class SchematicPartsTests(unittest.TestCase):
@@ -33,7 +33,17 @@ class SchematicPartsTests(unittest.TestCase):
         self.assertEqual(by_ref["TW2"]["value"], result["cable1"] + ", 9,4 Ом")
         self.assertEqual(by_ref["R2"]["value"], "18,8 Ом")
         self.assertEqual(by_ref["L1"]["value"], f"{result['l_nom_nh']:g} нГн")
-        self.assertEqual(by_ref["L4"]["note"], f"M34 = {result['m_nh']:.2f} нГн".replace(".", ","))
+        self.assertIn(("L1-L4", "Обмотка фазового контура " + by_ref["L1"]["value"], "4", ""), _parts_rows(parts))
+
+    def test_remark_column_is_empty_for_both_parts_lists(self):
+        oscillator = calculate(dict(transistor="КТ337", quartz_khz=750))
+        stage = calc_ok(dict(transistor="BLF177"))
+        for unit, model in (("ag", oscillator), ("ok", dict(inputs=stage["inputs"], result=stage))):
+            with self.subTest(unit=unit):
+                parts = build_parts(unit, model)
+                rows = _parts_rows(parts)
+                self.assertTrue(all(remark == "" for _, _, _, remark in rows))
+                self.assertEqual(sum(int(qty) for _, _, qty, _ in rows if qty), len(parts))
 
     def test_printable_list_contains_selected_nominals_and_stamp(self):
         model = calculate(dict(transistor="КТ337", quartz_khz=750, cc_nf=330))

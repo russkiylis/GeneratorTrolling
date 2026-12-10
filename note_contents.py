@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -145,33 +144,34 @@ def cache_contents_pages(builder, docx_path, fields):
     В остальных установках номера рассчитывает Word при открытии. Рендерер
     используется только для определения страниц: исходные формулы остаются OMML.
     """
-    office = shutil.which("soffice")
-    if not office:
-        candidates = [
-            Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
-            Path(os.environ.get("ProgramFiles", "")) / "LibreOffice/program/soffice.exe",
-        ]
-        office = next((str(path) for path in candidates if path.is_file()), None)
-    pdfinfo = shutil.which("pdfinfo")
-    if not office or not pdfinfo or not fields:
+    if not fields:
         return False
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    # На Mac и Windows графический запуск может не добавить LibreOffice в PATH.
+    offices = [Path(executable) for directory in os.get_exec_path()
+               if directory and (executable := shutil.which("soffice", path=directory))]
+    offices.extend((Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
+                    Path(os.environ.get("ProgramFiles", "")) / "LibreOffice/program/soffice.exe"))
     pdf_format = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
-    try:
-        with tempfile.TemporaryDirectory(prefix="course-contents-") as tmp:
-            directory = Path(tmp)
-            source = Path(docx_path).resolve()
-            subprocess.run([office, "-env:UserInstallation=" + (directory / "profile").as_uri(),
-                            "--headless", "--convert-to", pdf_format, "--outdir", str(directory), str(source)],
-                           check=True, capture_output=True, timeout=60)
-            listing = subprocess.run([pdfinfo, "-dests", str(directory / (source.stem + ".pdf"))],
-                                     check=True, capture_output=True, timeout=10)
-    except (subprocess.SubprocessError, OSError):
-        return False
-    pages = {name: page for page, name in re.findall(r'^\s*(\d+)\s+\[.*?\]\s+"(GTSection\d+)"',
-                                                     listing.stdout.decode("ascii", "replace"), re.M)}
-    if not fields.keys() <= pages.keys():
-        return False
-    for name, run in fields.items():
-        run.text = pages[name]
-    builder.save(docx_path)
-    return True
+    source = Path(docx_path).resolve()
+    for office in dict.fromkeys(path.resolve() for path in offices if path.is_file()):
+        try:
+            with tempfile.TemporaryDirectory(prefix="course-contents-") as tmp:
+                directory = Path(tmp)
+                subprocess.run([str(office), "-env:UserInstallation=" + (directory / "profile").as_uri(),
+                                "--headless", "--convert-to", pdf_format, "--outdir", str(directory), str(source)],
+                               check=True, capture_output=True, timeout=60)
+                with PdfReader(directory / (source.stem + ".pdf")) as pdf:
+                    # Экспортёр может записать имена через словарь /Dests или дерево /Names.
+                    pages = {name.lstrip("/"): pdf.get_destination_page_number(destination)
+                             for name, destination in pdf.named_destinations.items()}
+        except (subprocess.SubprocessError, OSError, PyPdfError):
+            continue
+        if all(name in pages and pages[name] is not None and pages[name] >= 0 for name in fields):
+            for name, run in fields.items():
+                run.text = str(pages[name] + 1)
+            builder.save(docx_path)
+            return True
+    return False

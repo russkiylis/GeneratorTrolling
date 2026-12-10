@@ -27,49 +27,41 @@ def _qty(value, unit):
 
 
 def build_parts(unit, model):
-    """Одна запись на физическую позицию Э3, включая разъёмы. M — параметр пары обмоток."""
+    """Одна запись на физическую позицию Э3, включая разъёмы."""
     inputs, result = model["inputs"], model["result"]
     parts = []
 
-    def add(refs, name, value, note):
+    def add(refs, name, value):
         for ref in refs.split():
-            parts.append(dict(ref=ref, name=name, value=value, note=note))
+            parts.append(dict(ref=ref, name=name, value=value))
 
     if unit == "ag":
         selected = result["nominals"]
-        for ref, key, note in (
-            ("C1", "cb1_nf", "Блокировка питания"), ("C2", "c2_nf", "C2 контура"),
-            ("C3", "cb2_nf", "Блокировка базы"), ("C4", "c1_nf", "C1 контура"),
-            ("C5", "ce_nf", "Параллельно R3"), ("C6", "cc_nf", "Связь с ДОЧ"),
+        for ref, key in (
+            ("C1", "cb1_nf"), ("C2", "c2_nf"), ("C3", "cb2_nf"),
+            ("C4", "c1_nf"), ("C5", "ce_nf"), ("C6", "cc_nf"),
         ):
-            add(ref, "Конденсатор", _qty(selected[key], "нФ"), note)
-        add("L1", "Катушка индуктивности", _qty(selected["lk_uh"], "мкГн"), "Контурная")
-        add("L2", "Катушка индуктивности", _qty(selected["l0_uh"], "мкГн"), "Параллельно ZQ1")
-        for ref, key, note in (("R1", "r1_ohm", "Делитель базы"), ("R2", "r2_ohm", "Делитель базы"),
-                               ("R3", "re_ohm", "Эмиттерная цепь"), ("R4", "r4_ohm", "Эмиттерная цепь")):
-            add(ref, "Резистор", _qty(selected[key], "Ом"), note)
-        add("VT1", "Транзистор", inputs["transistor"], result["polarity"].replace("–", "-"))
-        quartz = f'{_qty(result["rq_ohm"], "Ом")}, {_qty(result["c0_pf"], "пФ")}'
-        add("ZQ1", "Кварцевый резонатор", _qty(inputs["quartz_khz"], "кГц"), quartz)
-        add("X1", "Соединитель", "3 контакта", "Питание, выход")
+            add(ref, "Конденсатор", _qty(selected[key], "нФ"))
+        add("L1", "Катушка индуктивности", _qty(selected["lk_uh"], "мкГн"))
+        add("L2", "Катушка индуктивности", _qty(selected["l0_uh"], "мкГн"))
+        for ref, key in (("R1", "r1_ohm"), ("R2", "r2_ohm"), ("R3", "re_ohm"), ("R4", "r4_ohm")):
+            add(ref, "Резистор", _qty(selected[key], "Ом"))
+        add("VT1", "Транзистор", inputs["transistor"])
+        add("ZQ1", "Кварцевый резонатор", _qty(inputs["quartz_khz"], "кГц"))
+        add("X1", "Соединитель", "3 контакта")
     elif unit == "ok":
-        for refs, key, measure, note in (
-            ("C1 C2", "cr1_nf", "нФ", "На входе плеча"),
-            ("C3 C4", "c0_nom_pf", "пФ", "Фазовый контур"),
-            ("C5 C6 C7", "cbl_nf", "нФ", "Блокировка"),
-            ("C8 C9", "cr2_nf", "нФ", "На выходе плеча"),
+        for refs, key, measure in (
+            ("C1 C2", "cr1_nf", "нФ"), ("C3 C4", "c0_nom_pf", "пФ"),
+            ("C5 C6 C7", "cbl_nf", "нФ"), ("C8 C9", "cr2_nf", "нФ"),
         ):
-            add(refs, "Конденсатор", _qty(result[key], measure), note)
-        mutual = _format(result["m_nh"], 2)
-        for refs, pair in (("L1 L2", "12"), ("L3 L4", "34")):
-            add(refs, "Обмотка фазового контура", _qty(result["l_nom_nh"], "нГн"), f"M{pair} = {mutual} нГн")
-        add("L5 L6", "Дроссель", _qty(result["lr2_uh"], "мкГн"), "Питание стока")
-        add("R1 R2", "Резистор", _qty(result["rbal_ohm"], "Ом"), "Балласт")
-        add("VT1 VT2", "Транзистор", inputs["transistor"], "МДП, n-канал")
-        add("TW1", "ТДЛ, кабель", f'{result["cable2"]}, {_qty(result["w2_ohm"], "Ом")}', "Входной")
-        add("TW2", "ТДЛ, кабель", f'{result["cable1"]}, {_qty(inputs["w1_ohm"], "Ом")}', "Выходной")
-        for ref, note in (("X1", "Вход"), ("X2", "Питание"), ("X3", "Выход")):
-            add(ref, "Соединитель", "2 контакта", note)
+            add(refs, "Конденсатор", _qty(result[key], measure))
+        add("L1 L2 L3 L4", "Обмотка фазового контура", _qty(result["l_nom_nh"], "нГн"))
+        add("L5 L6", "Дроссель", _qty(result["lr2_uh"], "мкГн"))
+        add("R1 R2", "Резистор", _qty(result["rbal_ohm"], "Ом"))
+        add("VT1 VT2", "Транзистор", inputs["transistor"])
+        add("TW1", "ТДЛ, кабель", f'{result["cable2"]}, {_qty(result["w2_ohm"], "Ом")}')
+        add("TW2", "ТДЛ, кабель", f'{result["cable1"]}, {_qty(inputs["w1_ohm"], "Ом")}')
+        add("X1 X2 X3", "Соединитель", "2 контакта")
     else:
         raise ValueError("Перечень поддерживает АГ и ОК.")
     return parts
@@ -80,18 +72,18 @@ def _parts_rows(parts):
     for part in parts:
         ref = part["ref"]
         prefix = re.fullmatch(r"([A-Z]+)\d+", ref).group(1)
-        key = (part["name"] + " " + part["value"], part["note"])
+        key = part["name"] + " " + part["value"]
         by_group[prefix].setdefault(key, []).append(ref)
     rows = []
     for prefix, title in _GROUPS.items():
         if prefix not in by_group:
             continue
         rows.append(("", title, "", ""))
-        for (name, note), refs in by_group[prefix].items():
+        for name, refs in by_group[prefix].items():
             numbers = [int(ref[len(prefix):]) for ref in refs]
             continuous = numbers == list(range(numbers[0], numbers[0] + len(numbers)))
             positions = f"{refs[0]}-{refs[-1]}" if continuous and len(refs) > 2 else ", ".join(refs)
-            rows.append((positions, name, str(len(refs)), note))
+            rows.append((positions, name, str(len(refs)), ""))
     return rows
 
 

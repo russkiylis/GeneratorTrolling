@@ -9,8 +9,10 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from docx import Document
+from pypdf import PdfWriter
 
 from coursecalc import get_coursework_models, get_model, run_cli
+from note_contents import cache_contents_pages
 from word_section import export_coursework_docx
 
 
@@ -18,6 +20,38 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CombinedDocumentTests(unittest.TestCase):
+    def test_contents_uses_next_renderer_when_first_produces_no_pdf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tools = [root / executable for executable in ("first", "second")]
+            for tool in tools:
+                tool.touch()
+            target = root / "note.docx"
+            document = Document()
+            field = document.add_paragraph().add_run("…")
+            document.save(target)
+            tried = []
+
+            def convert(command, **kwargs):
+                tried.append(Path(command[0]))
+                if tried[-1] == tools[1].resolve():
+                    writer = PdfWriter()
+                    for _ in range(2):
+                        writer.add_blank_page(595, 842)
+                    writer.add_named_destination("GTSection001", page_number=1)
+                    writer.write(Path(command[command.index("--outdir") + 1]) / "note.pdf")
+                    writer.close()
+
+            def find(executable, path=None):
+                return str(root / path) if executable == "soffice" and path else None
+
+            with patch("note_contents.os.get_exec_path", return_value=["first", "second"]), \
+                 patch("note_contents.shutil", SimpleNamespace(which=find)), \
+                 patch("note_contents.subprocess.run", side_effect=convert):
+                self.assertTrue(cache_contents_pages(document, target, {"GTSection001": field}))
+            self.assertEqual(tried, [p.resolve() for p in tools])
+            self.assertEqual(Document(target).paragraphs[0].text, "2")
+
     def test_bank_follows_both_arms_unless_power_is_set(self):
         variant = json.loads((ROOT / "Варианты.example.json").read_text(encoding="utf-8"))[2]
         for line in (6.3, 9.4):
