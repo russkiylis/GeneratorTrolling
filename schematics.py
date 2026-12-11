@@ -21,16 +21,17 @@ def check_profile(models):
     profile = (ag.get('oscillator_type', 2), ag['transistor'], ok['transistor'],
                bkf['filter_order'], bkf['branch'])
     templates = {
+        (2, 'ГТ313', '2Т930Б', 3, 8): {'ag': 'ag', 'ok': 'ok_bjt_rc'},
         (2, 'КТ337', 'BLF177', 3, 6): {'ag': 'ag', 'ok': 'ok'},
         (1, 'КТ326', '2Т971А', 3, 4): {'ag': 'ag1', 'ok': 'ok_bjt_rc'},
         (3, 'КТ337', '2Т950Б', 3, 3): {'ag': 'ag3', 'ok': 'ok_bjt'},
     }
     if profile not in templates:
-        raise ValueError('Чертежи рассчитаны на ФНЧ третьего порядка и три комплекта: '
-                         'ОКГ типа 1 на КТ326 с 2Т971А и ФНЧ № 4, типа 2 на КТ337 с BLF177 и ФНЧ № 6, '
-                         'типа 3 на КТ337 с 2Т950Б и ФНЧ № 3.')
-    if profile[0] == 1 and models['ok']['result']['rkor_nom_ohm'] is None:
-        raise ValueError('Э3 этого каскада на 2Т971А предусматривает резисторы коррекции базовой цепи. '
+        raise ValueError('Чертежи рассчитаны на ФНЧ третьего порядка и проверенные сочетания приборов: '
+                         'КТ326 с 2Т971А (ФНЧ № 4), КТ337 с BLF177 (№ 6), '
+                         'КТ337 с 2Т950Б (№ 3), ГТ313 с 2Т930Б (№ 8).')
+    if templates[profile]['ok'] == 'ok_bjt_rc' and models['ok']['result']['rkor_nom_ohm'] is None:
+        raise ValueError('Э3 этого каскада предусматривает резисторы коррекции базовой цепи. '
                          'Для выбранного диапазона они исключены из расчёта.')
     if profile[0] == 3:
         if models['ok']['result']['rkor_nom_ohm'] is not None:

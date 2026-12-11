@@ -51,7 +51,7 @@ class SchematicPartsTests(unittest.TestCase):
                 if unit == "ag":
                     expected_count = 13 if row["ag"].get("oscillator_type") == 1 else 14
                 else:
-                    expected_count = {"BLF177": 21, "2Т950Б": 20, "2Т971А": 24}[row["ok"]["transistor"]]
+                    expected_count = {"BLF177": 21, "2Т950Б": 20, "2Т971А": 24, "2Т930Б": 24}[row["ok"]["transistor"]]
                 self.assertEqual(len(parts), expected_count)
                 self.assertFalse(any(p["ref"].startswith("X") for p in parts))
                 self.assertNotIn("Соединители", [r[1] for r in rows])

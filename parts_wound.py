@@ -27,6 +27,15 @@ def _ag_coil(ref, model, value):
         key = "ldr_uh" if ref == "L1" else "lk_uh"
     else:
         key = "lk_uh" if ref == "L1" else "l0_uh"
+    if key == "lk_uh" and v["quartz_khz"] == 2000 and nom[key] in (4.7, 6.8):
+        # T50-2: AL = 4,9 нГн/виток², паспортная контрольная частота Q — 1,8 МГц.
+        # https://datasheets.micrometals.com/T50-2-DataSheet.pdf
+        turns = round(sqrt(1000 * nom[key] / 4.9))
+        return f"Катушка на T50-2, {turns} вит. — {value}"
+    if key == "l0_uh" and nom[key] == 1800 and v["quartz_khz"] == 2000:
+        # Собственный резонанс одиночного 8250-182K-RC слишком близок к 2 МГц.
+        # У каждой из десяти последовательных секций по 180 мкГн он не ниже 10 МГц.
+        return f"Сборка 10 × 8250-181K-RC посл. — {value}"
     spec = _AG_COILS.get(nom[key])
     if spec and v["quartz_khz"] / 1000 < spec[2]:
         part, tolerance, _ = spec
@@ -59,13 +68,16 @@ def _ok_coil(ref, model, value):
         # https://datasheets.micrometals.com/T50-2-DataSheet.pdf
         core = " на T50-2" if r["l_nom_nh"] == 120 and v["upper_mhz"] <= 20 else ""
         return f"Обмотка фазовой катушки{core} — {value}"
-    if v["transistor"] in ("2Т950Б", "2Т971А") and ref in ("L1", "L2"):
+    if "beta0" in r and ref in ("L1", "L2"):
         # https://www.coilcraft.com/en-us/kits/rf/c457/
         if r["lbal_nom_nh"] == 36 and v["upper_mhz"] <= 40:
             return f"1111SQ-36NJEC — {value} ± 5 %"
         # https://www.coilcraft.com/en-us/products/rf/ceramic-core-chip-inductors/0805-(2012)/0805hq/0805hq-51n/
         if r["lbal_nom_nh"] == 51 and v["upper_mhz"] <= 20 and r["pin_w"] <= 1:
             return f"0805HQ-51NXJRC — {value} ± 5 %"
+        # https://www.coilcraft.com/en-us/kits/rf/c319/ (SRF ≥ 900 МГц, Irms = 3 А)
+        if r["lbal_nom_nh"] == 130 and v["upper_mhz"] <= 30 and r["pin_w"] <= 3:
+            return f"132-11SMJLD — {value} ± 5 %"
         return f"Катушка балласта — {value} (индивидуальная намотка)"
 
     # Для дросселей существенны постоянный ток и модуль импеданса в полосе.
@@ -94,6 +106,14 @@ def _ok_coil(ref, model, value):
                 and max(v["w1_ohm"], r["rbal_ohm"]) * 10 <= 200
                 and r["i0_a"] + r["uc_v"] / (2 * pi * v["lower_mhz"] * inductance) <= 3):
             return f"WE-PD 744770147 — {value} ± 20 %"
+        # https://www.we-online.com/components/products/datasheet/744770168.pdf
+        # Листы 1–2: Iном = 2,5 А, Iнас(10%) = 2,7 А; в полосе 2,5–30 МГц
+        # даже после собственного резонанса модуль импеданса больше 250 Ом.
+        if (inductance == 68 and v["lower_mhz"] >= 2.5 and v["upper_mhz"] <= 30
+                and max(v["w1_ohm"], r["rbal_ohm"]) * 10 <= 250):
+            i_ac = r["uc_v"] / (2 * pi * v["lower_mhz"] * inductance)
+            if r["i0_a"] + i_ac <= 2.7 and sqrt(r["i0_a"]**2 + i_ac**2 / 2) <= 2.5:
+                return f"WE-PD 744770168 — {value} ± 20 %"
     return f"Дроссель ВЧ — {value} (индивидуальная намотка)"
 
 
@@ -104,7 +124,9 @@ def wound_designation(unit, ref, model, value):
     if ref.startswith("VT"):
         # КТ337Б: h21э ≥ 50, граничная частота 600 МГц, Uкэ 6 В.
         # https://r9al.ru/data/transistors/rus/kt337/index.htm
-        device = {"КТ337": "КТ337Б", "КТ326": "КТ326Б"}.get(value, value)
+        # ГТ313Б, германиевый p–n–p, от 450 МГц. Справочный лист:
+        # https://datasheet.datasheetarchive.com/originals/scans/Scans-048/DSAGER000352.pdf#page=120
+        device = {"КТ337": "КТ337Б", "КТ326": "КТ326Б", "ГТ313": "ГТ313Б"}.get(value, value)
         return f"Транзистор {device}"
     if ref == "ZQ1":
         return _resonator(model, value)

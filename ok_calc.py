@@ -1,4 +1,4 @@
-"""Двухтактный ОК. Задан транзистор, ищется мощность одного каскада."""
+"""Двухтактный ОК: расчёт на предельную или заданную выходную мощность."""
 
 import math
 from decimal import Decimal, ROUND_HALF_UP
@@ -9,6 +9,11 @@ from bkf import E24, _nearest_e24
 # Учебные Cзи/Cси/Cзс — столбцы приложения 2. Для BLF177 те же числа
 # в паспорте названы Cis/Cos/Crs. Для SD3931 воспроизводим § 2.1 Струлёва.
 _DEVICES = {
+    # Лист «Параметры БТ» расчётной книги, строка 6. В приложении 1
+    # сопротивление тела базы пропущено; для расчёта в книге указано 0,5 Ом.
+    "2Т930Б": dict(ec_v=25, umax_v=50, i0max_a=10, ft_mhz=900, beta0=55,
+                   le_nh=0.2, lb_nh=1.4, lk_nh=1.6, ck_pf=145, rb_ohm=0.5,
+                   ron_ohm=0.5, sgr_ref=None, rth=1, tj_c=160),
     # Прил. 1, с. 79. Для rб в таблице прочерк; в учебном расчёте принимаем
     # 0,5 Ом, как у Поселенина и Руденко для строки с таким же пропуском.
     "2Т950Б": dict(ec_v=65 / 2, umax_v=65, i0max_a=7, ft_mhz=120, beta0=55,
@@ -27,6 +32,8 @@ _DEVICES = {
                    umax_v=250, ugmax_v=20, threshold_min_v=1.5, threshold_max_v=4),
 }
 _PROFILES = {
+    "2Т930Б": dict(lower_mhz=2.5, upper_mhz=30, case_c=70, w1_ohm=6.3,
+                   w2_ohm=25, load_ohm=50, power_w=60),
     "2Т950Б": dict(lower_mhz=2.5, upper_mhz=40, case_c=60, w1_ohm=9.4,
                    w2_ohm=9.4, load_ohm=75),
     "2Т971А": dict(lower_mhz=2.5, upper_mhz=20, case_c=60, w1_ohm=3.2,
@@ -49,7 +56,7 @@ _LINES = {
 # Таблица у рис. 2.8: δ (дБ), b1 и b2.
 _PHASE = {0.1: (0.416, 0.710), 0.25: (0.548, 0.844),
           0.5: (0.680, 0.930), 1.0: (0.852, 0.988)}
-_LABELS = {"lower_mhz": "нижняя частота", "upper_mhz": "верхняя частота",
+_LABELS = {"power_w": "заданная выходная мощность передатчика, Вт", "lower_mhz": "нижняя частота", "upper_mhz": "верхняя частота",
            "case_c": "температура корпуса", "w1_ohm": "сопротивление выходной линии",
            "ripple_db": "неравномерность входной цепи", "li0_nh": "внутренняя индуктивность истока",
            "w2_ohm": "сопротивление входной линии", "load_ohm": "сопротивление фидера"}
@@ -65,6 +72,7 @@ def default_inputs(transistor="BLF177"):
 def options():
     return {"defaults": default_inputs(), "transistors": list(_DEVICES),
             "defaults_by_transistor": {name: default_inputs(name) for name in _DEVICES},
+            "target_transistors": [name for name, profile in _PROFILES.items() if "power_w" in profile],
             "uncorrected_min_mhz": {name: d["ft_mhz"] / d["beta0"] for name, d in _DEVICES.items() if "beta0" in d},
             "ripples_db": list(_PHASE), "lines_ohm": list(_LINES)}
 
@@ -79,7 +87,7 @@ def _inputs(params):
         raise ValueError("Исходные данные для ОК должны быть объектом.")
     values = default_inputs(params.get("transistor", "BLF177"))
     if params.keys() - values.keys():
-        raise ValueError("Этот расчёт ОК определяет мощность при заданном транзисторе. Проверь поля задания.")
+        raise ValueError("Проверь поля задания. Мощность можно задавать для профиля 2Т930Б.")
     for key, raw in params.items():
         if key == "transistor":
             continue
@@ -121,18 +129,34 @@ def _output(v, d):
     ec, rc = d["ec_v"], v["w1_ohm"]
     sgr = d["sgr_ref"] if d["sgr_ref"] is not None else 1 / d["ron_ohm"]
     pd_allow = (0.8 * d["tj_c"] - v["case_c"]) / d["rth"]
-    im_heat = 0.137 * ec * sgr * (math.sqrt(1 + 214 * pd_allow / (sgr * ec**2)) - 1)
-    # Для BLF177 предел постоянного тока принят как консервативный потолок пика.
     peak_limit = math.pi * d["i0max_a"] if "i0max_a" in d else d["imax_a"]
-    im_pre = min(im_heat, peak_limit)
+    requested = v.get("power_w")
+    preliminary = {}
+    if requested is None:
+        im_heat = 0.137 * ec * sgr * (math.sqrt(1 + 214 * pd_allow / (sgr * ec**2)) - 1)
+        im_pre = min(im_heat, peak_limit)
+        max_peak = im_pre
+        preliminary.update(im_heat_a=im_heat, r_heat_ohm=(ec - im_heat / sgr) / (im_heat / 2))
+    else:
+        # Лист «Расчет УМ на БТ на Pзад.»: C9=C34=1, C12 и E35.
+        design_p1 = 1.2 * requested / 2
+        discriminant = 1 - 16 * design_p1 / (sgr * ec**2)
+        if discriminant < 0:
+            raise ValueError("Одна ячейка при этом питании не обеспечивает заданную мощность.")
+        # Рационализованный малый корень формулы C16.
+        im_pre = 8 * design_p1 / (ec * (1 + math.sqrt(discriminant)))
+        max_peak = peak_limit
+        if im_pre > peak_limit:
+            raise ValueError("Требуемый пиковый ток превышает допустимый для одного транзистора.")
+        preliminary.update(design_p1_w=design_p1, max_pair_w=1.3 * requested)
     u0_pre = im_pre / sgr
     uc_pre = ec - u0_pre
     i1_pre = 0.5 * im_pre
     r_pre = uc_pre / i1_pre
     im = 2 * sgr * ec / (2 + sgr * rc)
-    if im > im_pre:
+    if im > max_peak:
         raise ValueError(f"При W₁ = {rc:g} Ом ток {im:.2f} А превышает допустимый "
-                         f"в этом расчёте {im_pre:.2f} А. Выбери линию от {r_pre:.2f} Ом.")
+                         f"в этом расчёте {max_peak:.2f} А. Увеличь сопротивление линии.")
     i0, i1 = im / math.pi, im / 2
     u0 = im / sgr
     uc = ec - u0
@@ -140,6 +164,10 @@ def _output(v, d):
     eta = 100 * p1 / p0
     if ec + uc > d["umax_v"] or p0 - p1 > pd_allow:
         raise ValueError("При выбранной нагрузке превышен предел по напряжению или рассеиваемой мощности транзистора.")
+    if requested is not None and not (preliminary["design_p1_w"] <= p1 and 2 * p1 <= preliminary["max_pair_w"]):
+        raise ValueError(f"При W₁ = {rc:g} Ом два плеча дают {2*p1:.2f} Вт. Для задания {requested:g} Вт "
+                         f"требуется от {2*preliminary['design_p1_w']:.2f} до {preliminary['max_pair_w']:.2f} Вт "
+                         "с учётом запаса. Подбери выходную линию.")
     if eta <= 60:
         raise ValueError(f"КПД при выбранной нагрузке равен {eta:.2f} %. Требуется больше 60 %.")
     # W в таблице указано с точностью 0,1 Ом: 50/(2·2²) = 6,25 ≈ 6,3 Ом.
@@ -154,10 +182,10 @@ def _output(v, d):
     if output_connection == "cell":
         warnings.append(f"Рассчитана двухтактная ячейка при нагрузке плеча {rc:g} Ом. "
                         f"Для фидера {v['load_ohm']:g} Ом требуется отдельное согласование выхода.")
-    return dict(sgr=sgr, pd_allow_w=pd_allow, im_heat_a=im_heat, im_pre_a=im_pre,
-                r_heat_ohm=(ec - im_heat / sgr) / (im_heat / 2), r_pre_ohm=r_pre,
+    return dict(sgr=sgr, pd_allow_w=pd_allow, **preliminary, im_pre_a=im_pre, r_pre_ohm=r_pre,
                 u0_pre_v=u0_pre, uc_pre_v=uc_pre, i1_pre_a=i1_pre,
-                nearest_w1_ohm=min(w for w in _LINES if w >= r_pre),
+                nearest_w1_ohm=(min(_LINES, key=lambda w: abs(w - r_pre)) if requested is not None
+                                else min(w for w in _LINES if w >= r_pre)),
                 im_a=im, i0_a=i0, i1_a=i1, u0_v=u0, uc_v=uc, uds_peak_v=ec + uc,
                 p1_w=p1, pair_w=2 * p1, p0_w=p0, pd_w=p0-p1, eta_pct=eta,
                 cable1=_LINES[rc], drain_pair_ohm=2 * rc, n_out=math.sqrt(v["load_ohm"] / (2 * rc)),
@@ -301,7 +329,9 @@ def _bjt_decoupling(v, phase):
     lrk_min, lrb_min = v["w1_ohm"] / wn, v["w2_ohm"] / wn
     # Предпочтительные номиналы принятой схемы. При другой нижней частоте
     # номиналы пересчитываются с тем же запасом по реактивному сопротивлению.
-    choke, bypass, base_coupling = (4.7, 100, 100) if v["transistor"] == "2Т971А" else (47, 2.2, 220)
+    choke, bypass, base_coupling = {
+        "2Т930Б": (68, 1.5, 100), "2Т950Б": (47, 2.2, 220), "2Т971А": (4.7, 100, 100)
+    }[v["transistor"]]
     lrk = _decoupling_nominal(lrk_min, choke)
     lrb = _decoupling_nominal(lrb_min, choke)
     cr_min = 1000 / (wn * v["w1_ohm"])

@@ -11,25 +11,39 @@ RUNTIME = Path(os.environ.get('LETI_RUNTIME', Path.home()/'.cache/codex-runtimes
 
 
 def ok_assignment(data):
-    """У этой главы в ведомости задан прибор, а искомая величина — мощность."""
+    """Распознать заданный прибор или проверенное задание на мощность."""
     from ok_calc import options
 
-    if not isinstance(data, dict) or data.get('power_w') not in (None, ''):
+    if not isinstance(data, dict):
         return None
+    catalog = options()
     transistor = str(data.get('transistor', '')).strip().upper()
-    if transistor not in options()['transistors']:
+    requested = data.get('power_w')
+    if requested not in (None, ''):
+        # При заданном семействе выбираем только проверенный расчётный профиль.
+        # В личном JSON можно указать уже выбранную модель и изменить её режим.
+        if transistor == 'БТ':
+            for name in catalog['target_transistors']:
+                defaults = catalog['defaults_by_transistor'][name]
+                if all(data.get(key) == defaults[key] for key in ('power_w', 'lower_mhz', 'upper_mhz')):
+                    return {**data, 'transistor': name}
+            return None
+        if transistor in catalog['target_transistors']:
+            return {**data, 'transistor': transistor}
+        return None
+    if transistor not in catalog['transistors'] or transistor in catalog['target_transistors']:
         return None
     return {**{k: v for k, v in data.items() if k != 'power_w'}, 'transistor': transistor}
 
 
 def oscillator_assignment(raw_type, transistor, frequency):
-    from ag import collector_base_choices
+    from ag import collector_base_choices, feedback_choices
 
     name = str(transistor).strip().upper()
     kind = str(raw_type).strip()
     assignment = {"transistor": name, "quartz_khz": frequency}
     if kind in {"2", "2.0"}:
-        return assignment
+        return {**assignment, **feedback_choices(name, frequency)}
     if kind in {"3", "3.0"}:
         return {**assignment, "oscillator_type": 3}
     if kind in {"1", "1.0"}:
@@ -72,6 +86,10 @@ def _read_xlsx(path, group):
                     'overlap': float(row[13]), 'branch': int(row[15]),
                     'power_w': float(row[11]) if row[11] not in (None, '') else None,
                 }
+                if record['ok'] and 'power_w' in record['ok']:
+                    # В ведомости эта величина задана для всего передатчика.
+                    # В расчёт БКФ поступает мощность рассчитанной двухтактной ячейки.
+                    record['bkf']['power_w'] = None
                 if record['ok'] and record['ok']['transistor'] == '2Т950Б':
                     from ok_calc import default_inputs
                     record['bkf']['load_ohm'] = default_inputs('2Т950Б')['load_ohm']

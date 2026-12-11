@@ -27,9 +27,11 @@ def _capacitor(unit, model, ref, pf, nominal):
     result = model["result"]
     # У разделительного конденсатора выхода проверяем ток первой гармоники
     # на нижней частоте (максимальный Xс) и постоянное смещение с ВЧ-пульсацией.
-    device = model["inputs"].get("transistor")
-    bipolar = device in ("2Т950Б", "2Т971А")
-    output_refs = {"2Т950Б": ("C7", "C8"), "2Т971А": ("C9", "C10")}.get(device, ("C8", "C9"))
+    bipolar = "beta0" in result
+    if bipolar:
+        output_refs = ("C9", "C10") if result.get("rkor_nom_ohm") is not None else ("C7", "C8")
+    else:
+        output_refs = ("C8", "C9")
     if unit == "ok" and ref in output_refs:
         reactance = 1e6 / (tau * model["inputs"]["lower_mhz"] * pf)
         peak = result["i1_a"]
@@ -85,9 +87,14 @@ def passive_designation(unit, model, ref, value, measure):
         # номинальная мощность при монтаже на теплоотвод. Для промежуточных
         # сопротивлений завод предусматривает согласование при заказе.
         # https://www.erkon-nn.ru/upload/erkon_catalog_2021.pdf#page=126
-        if (unit == "ok" and model["inputs"].get("transistor") == "2Т971А" and ref in ("R3", "R4")
+        if (unit == "ok" and model["result"].get("rkor_nom_ohm") is not None and ref in ("R3", "R4")
                 and model["result"]["pin_w"] <= 2 and _in_series(value, E24)):
             return f"С2-23-2-{nominal} ±5 %"
+        # Низкоиндуктивный LTO 30, в свободном воздухе при 25 °C — 2,25 Вт.
+        # https://www.vishay.com/docs/50049/lto30.pdf
+        if (unit == "ok" and ref in ("R3", "R4") and value == 82
+                and model["result"]["pin_w"] <= 2.25):
+            return f"LTO030F82R00FTE3 — {nominal} ±1 %"
         if unit == "ok" and 5.11 <= value <= 150:
             for rating in (10, 16, 25, 40, 50, 100):
                 if model["result"]["pin_w"] <= rating:

@@ -80,6 +80,15 @@ _CONFIGS = {
 }
 
 
+def feedback_choices(transistor, frequency):
+    """Выбранный режим ОКГ типа 2, передаваемый в редактируемые поля ведомости."""
+    if transistor == "ГТ313" and frequency == 2000:
+        # fт из примера § 1.3.4 для ГТ313; для кварца 210 Ом iкm < 2,924 мА.
+        # При Eк = 0,5 uк.доп отношение Uк/Uк.гр составляет 0,334.
+        return dict(peak_ma=2.5, ft_mhz=900, ek_v=6, re_factor=75, cc_nf=82)
+    return {}
+
+
 def collector_base_choices(transistor, frequency):
     """Выбор деталей для проверенной схемы на 1 МГц, редактируемый в форме."""
     if transistor == "КТ326" and frequency == 1000:

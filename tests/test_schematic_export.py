@@ -97,6 +97,32 @@ class SchematicExportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'нагрузку контура'):
                 write_schematics(models, self.student, path)
 
+    def test_type2_germanium_and_specified_power_bipolar(self):
+        sections = {
+            'ag': dict(oscillator_type=2, transistor='ГТ313', quartz_khz=2000,
+                       peak_ma=2.5, ft_mhz=900, ek_v=6, re_factor=75, cc_nf=82),
+            'ok': dict(transistor='2Т930Б', lower_mhz=2.5, upper_mhz=30, power_w=60),
+            'ssc': dict(quartz_khz=2000, lower_mhz=2.5, upper_mhz=30, order=7, step_khz=2),
+            'bkf': dict(lower_mhz=2.5, upper_mhz=30, filter_order=3, overlap=1.3, branch=8),
+        }
+        models = get_schematic_models(sections)
+        with TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'drawings.zip'
+            write_schematics(models, self.student, target)
+            with ZipFile(target) as archive:
+                sheets = PdfReader(BytesIO(archive.read('Схемы АГ и ОК с перечнями.pdf'))).pages
+                self.assertEqual(len(sheets), 4)
+                for i, (unit, expected) in enumerate((
+                    ('АГ', ('ГТ313Б', '2 МГц', '4,7 мкГн', '1,8 мГн', '430 Ом')),
+                    ('ОК', ('2Т930Б', '430 пФ', '82 Ом', '100 нФ', '68 мкГн', '130 нГн', '25 Ом')),
+                )):
+                    native = archive.read(f'{unit}/{unit}.kicad_sch').decode()
+                    listed = sheets[2 * i + 1].extract_text()
+                    for item in expected:
+                        with self.subTest(unit=unit, item=item):
+                            self.assertIn(item, native)
+                            self.assertIn(item, listed)
+
     def test_crystal_between_collector_and_base_and_corrected_bipolar_stage(self):
         catalog = Path(__file__).resolve().parents[1] / 'Варианты.example.json'
         row = next(r for r in json.loads(catalog.read_text(encoding='utf-8'))

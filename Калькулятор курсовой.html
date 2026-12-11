@@ -191,10 +191,11 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 </fieldset>
 <fieldset id="fields-ok" class="fields" aria-label="Параметры оконечного каскада" disabled hidden>
 <legend>Двухтактный каскад · класс B</legend>
-<label class="field"><span class="label">Заданный транзистор</span><span class="value"><select name="transistor" required><option value="">Выбери транзистор</option></select></span></label>
+<label class="field"><span class="label">Транзистор ОК</span><span class="value"><select name="transistor" required><option value="">Выбери транзистор</option></select></span></label>
 <label class="field"><span class="label">Нижняя частота диапазона</span><span class="value"><input name="lower_mhz" inputmode="decimal" required><span>МГц</span></span></label>
 <label class="field"><span class="label">Верхняя частота диапазона</span><span class="value"><input name="upper_mhz" inputmode="decimal" required><span>МГц</span></span></label>
 <details class="ag-group" open><summary>Выходная цепь</summary><div class="ag-controls">
+<label class="field" hidden><span class="label">Заданная мощность передатчика</span><span class="value"><input type="number" name="power_w" min="0" step="any" placeholder="Авто" disabled><span>Вт</span></span><span class="help">По этой мощности выбирается режим двух плеч. Их расчётная выходная мощность используется в БКФ.</span></label>
 <label class="field"><span class="label">Температура корпуса</span><span class="value"><input type="number" name="case_c" min="60" max="80" step="1" placeholder="Авто"><span>°C</span></span></label>
 <label class="field"><span class="label">Выходная линия, W₁</span><span class="value"><select name="w1_ohm"><option value="">Авто</option></select><span>Ом</span></span></label>
 <label class="field"><span class="label">Сопротивление фидера</span><span class="value"><input type="number" name="load_ohm" min="0" step="any" placeholder="Авто"><span>Ом</span></span></label>
@@ -230,7 +231,7 @@ noscript { display:block; margin:16px auto; color:var(--danger) }
 <div class="export-actions"><button type="button" id="export" class="btn secondary" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Скачать Word</span></button>
 <button type="button" id="export-course" class="btn secondary" aria-describedby="course-note" disabled><span>Скачать общий Word</span></button>
 <button type="button" id="export-schematics" class="btn secondary" aria-describedby="schematics-note" disabled><span>Скачать схемы АГ и ОК (.zip)</span></button></div></div>
-<p class="scope-note" id="schematics-note"><strong>Проверенные комплекты чертежей:</strong> № 6 — ОКГ типа 2 на КТ337 и каскад на BLF177, № 14 — ОКГ типа 3 на КТ337 и каскад на 2Т950Б, № 18 — ОКГ типа 1 на КТ326 и каскад на 2Т971А с коррекцией в цепи базы.</p>
+<p class="scope-note" id="schematics-note"><strong>Проверенные комплекты чертежей:</strong> № 6 — ОКГ типа 2 на КТ337 и каскад на BLF177, № 14 — ОКГ типа 3 на КТ337 и каскад на 2Т950Б, № 18 — ОКГ типа 1 на КТ326 и каскад на 2Т971А, № 19 — ОКГ типа 2 на ГТ313 и каскад на 2Т930Б по заданной мощности.</p>
 <p id="course-note" class="help" hidden></p>
 <details id="cover-data" class="ag-group" hidden><summary>Данные титульного листа</summary>
 <div class="fields">
@@ -368,6 +369,10 @@ function supportsSchematics(keys) {
   const lowerMhz = Number(ok.lower_mhz.value.trim().replace(",", "."));
   if (ag.oscillator_type.value === "1") {
     return ag.transistor.value === "КТ326" && ok.transistor.value === "2Т971А" && branch === 4 &&
+      lowerMhz < okOptions?.uncorrected_min_mhz?.[ok.transistor.value];
+  }
+  if (ag.oscillator_type.value === "2" && ag.transistor.value === "ГТ313") {
+    return ok.transistor.value === "2Т930Б" && branch === 8 &&
       lowerMhz < okOptions?.uncorrected_min_mhz?.[ok.transistor.value];
   }
   if (ag.transistor.value !== "КТ337") return false;
@@ -900,9 +905,9 @@ function updateOkDefaults() {
   if (!okOptions) return;
   const device = okField("transistor").value;
   const defaults = okOptions.defaults_by_transistor?.[device] || {};
-  for (const name of ["case_c", "w1_ohm", "load_ohm", "ripple_db", "li0_nh", "w2_ohm"]) {
+  for (const name of ["power_w", "case_c", "w1_ohm", "load_ohm", "ripple_db", "li0_nh", "w2_ohm"]) {
     const field = okField(name);
-    const active = device ? Object.hasOwn(defaults, name) : name !== "w2_ohm";
+    const active = device ? Object.hasOwn(defaults, name) : !["w2_ohm", "power_w"].includes(name);
     field.closest(".field").hidden = !active;
     field.disabled = !active;
     const value = defaults[name];
@@ -1157,7 +1162,7 @@ form.addEventListener("input", event => {
   }
   if (section === "ag" && field.name === "oscillator_type") updateAgHints();
   if (section === "ok" && field.name === "transistor") updateOkDefaults();
-  if (field.name === "power_w") {
+  if (field === powerField) {
     if (field.value.trim()) powerByVariant.set(selectedVariant, field.value);
     else powerByVariant.delete(selectedVariant);
   }

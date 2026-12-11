@@ -65,8 +65,9 @@ def build_parts(unit, model):
         add("VT1", inputs["transistor"])
         add("ZQ1", result.get("resonance_khz", inputs["quartz_khz"]), "кГц")
     elif unit == "ok":
-        if inputs["transistor"] in ("2Т950Б", "2Т971А"):
-            if inputs["transistor"] == "2Т971А":
+        has_base_correction = result.get("rkor_nom_ohm") is not None
+        if "beta0" in result:
+            if has_base_correction:
                 caps = (("C1 C2", "cbal_nom_pf", "пФ"), ("C3 C4", "ckor_nom_pf", "пФ"),
                         ("C5 C7", "crb_nf", "нФ"), ("C6", "cbb_nf", "нФ"),
                         ("C8", "cbk_nf", "нФ"), ("C9 C10", "cr_nf", "нФ"))
@@ -84,7 +85,7 @@ def build_parts(unit, model):
         for refs, key, measure in caps:
             add(refs, result[key], measure)
         add("R1 R2", result["rbal_ohm"], "Ом")
-        if inputs["transistor"] == "2Т971А":
+        if has_base_correction:
             add("R3 R4", result["rkor_nom_ohm"], "Ом")
         add("VT1 VT2", inputs["transistor"])
         add("TW1", f'{result["cable2"]}, {_qty(result["w2_ohm"], "Ом")}')

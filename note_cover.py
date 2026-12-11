@@ -77,9 +77,13 @@ def add_cover_and_assignment(builder, models, student):
     oscillator_type = ag.get("oscillator_type", 2)
     if oscillator_type == 1:
         headers[1] = "Частота ОКГ, МГц"
+    output_assignment = ok["transistor"]
+    if "power_w" in ok:
+        headers[6] = "Тип транзистора ОК"
+        output_assignment = "БТ"
     values = [f"{oscillator_type}, {ag['transistor']}", _format(ag["quartz_khz"] / 1000), "ПИ",
               f"{_format(ssc['lower_mhz'])}–{_format(ssc['upper_mhz'])}", _format(ssc["step_khz"]),
-              _format(ssc["order"]), ok["transistor"], "ФНЧ\n" + filter_data]
+              _format(ssc["order"]), output_assignment, "ФНЧ\n" + filter_data]
     table = builder.table(headers, [values], "Исходные данные", widths_mm=[24, 19, 11, 22, 16, 24, 22, 25])
     caption = document.paragraphs[-1]
     caption.paragraph_format.space_before = Pt(16)
@@ -98,6 +102,8 @@ def add_cover_and_assignment(builder, models, student):
     _line(document, f"Тип ОКГ — автогенератор с кварцевым резонатором {location}.", before=24)
     devices = "биполярные" if "beta0" in models["ok"]["result"] else "полевые"
     _line(document, f"Транзисторы оконечного каскада — {devices}.")
+    if "power_w" in ok:
+        _line(document, f"Заданная выходная мощность передатчика — {_format(ok['power_w'])} Вт.")
     _line(document, "Тип ССЧ — пассивный интерполяционный.")
     _line(document, "Предполагаемый объём пояснительной записки — не менее 20 страниц.", before=6, after=30)
     for label in ("Дата выдачи задания", "Дата сдачи работы", "Дата защиты работы"):

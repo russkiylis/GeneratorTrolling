@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from ag import calculate, options
+from ag import calculate, feedback_choices, options
 
 
 class OscillatorTests(unittest.TestCase):
@@ -33,6 +33,23 @@ class OscillatorTests(unittest.TestCase):
             "cb2_nf": 1000, "cc_nf": 22, "cb1_nf": 100,
         })
         self.assertEqual(len([b for b in data["blocks"] if b.get("level") == 2]), 4)
+
+    def test_two_mhz_germanium_feedback_clock_and_editable_preset(self):
+        params = dict(transistor="ГТ313", quartz_khz=2000, **feedback_choices("ГТ313", 2000))
+        model = calculate(params)
+        inputs, result = model["inputs"], model["result"]
+        self.assertEqual((inputs["peak_ma"], inputs["ft_mhz"], inputs["ek_v"]), (2.5, 900, 6))
+        self.assertEqual((result["rq_ohm"], result["quartz_q"], result["c0_pf"]), (210, 50000, 3.5))
+        self.assertAlmostEqual(result["peak_limit_ma"], 2.924, places=3)
+        self.assertAlmostEqual(result["uk_v"] / result["ukgr_v"], .3344, places=4)
+        self.assertAlmostEqual(result["supply_v"], 7.73745, places=5)
+        self.assertEqual(result["nominals"]["cc_nf"], 82)
+        self.assertEqual(result["nominals"]["r4_ohm"], 430)
+        changed = calculate(dict(params, ek_v=5.5, cc_nf=100))["result"]
+        self.assertAlmostEqual(result["supply_v"] - changed["supply_v"], .5)
+        self.assertEqual(changed["nominals"]["cc_nf"], 100)
+        self.assertEqual(feedback_choices("КТ337", 2000), {})
+        self.assertEqual(feedback_choices("ГТ313", 750), {})
 
     def test_high_resistance_quartz_and_emitter_resistor_choice(self):
         params = {"transistor": "КТ337", "quartz_khz": 750}

@@ -120,6 +120,35 @@ class OutputStageTests(unittest.TestCase):
                                    if block["text"].startswith("R_{бал.расч} = "))
                 self.assertLess(table_idx, ballast_idx)
 
+    def test_specified_bipolar_output_power_uses_low_current_root_then_cable(self):
+        v = {"transistor": "2Т930Б", "power_w": 60, "lower_mhz": 2.5, "upper_mhz": 30}
+        model = get_model(v, "ok")
+        r = model["result"]
+        self.assertEqual(options()["target_transistors"], ["2Т930Б"])
+        self.assertEqual(r["design_p1_w"], 36)
+        self.assertEqual(r["max_pair_w"], 78)
+        self.assertAlmostEqual(r["im_pre_a"], 6.64244025)
+        self.assertAlmostEqual(r["r_pre_ohm"], 6.52735412)
+        self.assertEqual(r["nearest_w1_ohm"], 6.3)
+        self.assertAlmostEqual(r["pair_w"], 73.88815913)
+        self.assertAlmostEqual(r["eta_pct"], 67.78093739)
+        self.assertEqual(r["output_connection"], "tdl2")
+        self.assertEqual((r["rbal_ohm"], r["w2_ohm"]), (25, 25))
+        self.assertEqual((r["ckor_nom_pf"], r["rkor_nom_ohm"]), (430, 82))
+        self.assertAlmostEqual(r["kp"], 17.66783262)
+        self.assertNotIn("im_heat_a", r)
+        self.assertTrue(any(b.get("key") == "ok_bjt_input_r" for b in model["blocks"]))
+
+    def test_target_power_reserve_and_physical_limits(self):
+        for watts, expected_error in ((50, "с учётом запаса"), (65, "с учётом запаса"),
+                                      (180, "Одна ячейка")):
+            with self.subTest(watts=watts), self.assertRaisesRegex(ValueError, expected_error):
+                calc_ok({"transistor": "2Т930Б", "power_w": watts})
+        result = calc_ok({"transistor": "2Т930Б", "power_w": 72, "w1_ohm": 4.7})
+        self.assertAlmostEqual(result["design_p1_w"], 43.2)
+        self.assertAlmostEqual(result["pair_w"], 90.4124346)
+        self.assertGreaterEqual(result["pair_w"], 1.2 * 72)
+
     def test_unsupported_or_unsafe_inputs_do_not_produce_report(self):
         for params, msg in [
             ({"transistor": "VRF152"}, "транзистора"), ({"power_w": 161}, "Проверь поля"),
