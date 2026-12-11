@@ -50,10 +50,7 @@ def _native_project(unit, directory, parts, stamp, template, designations):
         schematic = VALUE_PROPERTY.sub(add_designation, schematic)
         values.update({f"NAME_{ref}": value for ref, value in designations.items()})
     values.update(CODE=stamp["code"], STUDENT=stamp["student"], TEACHER=stamp["teacher"])
-    if unit == "ag":
-        values["SUPPLY"] = stamp["supply_label"]
-    else:
-        values["DRAIN"] = stamp["drain_label"]
+    values["SUPPLY"] = stamp["supply_label"]
 
     # JSON escaping is also valid for the single-line KiCad S-expression string fields.
     escaped = {key: json.dumps(str(value), ensure_ascii=False)[1:-1] for key, value in values.items()}
@@ -92,7 +89,7 @@ def _print_field(canvas, text, x, y, size, width, *, align="center", angle=0):
 
 def _print_sheet(unit, directory, stamp, template):
     # The unfilled vector background is the black-and-white KiCad plot of the checked-in
-    # project. Only title-block fields and the connector supply row vary with the calculation.
+    # project. The title block and the supply rail are filled for each sheet.
     background = PdfReader(CAD / f"{template}-frame.pdf")
     writer = PdfWriter()
     page = writer.add_page(background.pages[0])
@@ -105,7 +102,7 @@ def _print_sheet(unit, directory, stamp, template):
     if unit == "ag":
         _print_field(canvas, stamp["supply_label"], 529.51, 662.25, 12.44, 19 * mm)
     else:
-        _print_field(canvas, stamp["drain_label"], 368.00, 729.75, 11.05, 20 * mm)
+        _print_field(canvas, stamp["supply_label"], 368.00, 729.75, 11.05, 20 * mm)
     canvas.showPage()
     canvas.save()
     stream.seek(0)

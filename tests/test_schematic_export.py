@@ -56,6 +56,30 @@ class SchematicExportTests(unittest.TestCase):
                         self.assertIn(value, text)
                     self.assertIn(f'{unit}/{unit}.kicad_pro', archive.namelist())
 
+    def test_connector_supply_labels_match_the_transistor_and_printed_sheets(self):
+        catalog = Path(__file__).resolve().parents[1] / 'Варианты.example.json'
+        rows = json.loads(catalog.read_text(encoding='utf-8'))
+        outputs = {'BLF177': '+Ес', '2Т950Б': '+Ек', '2Т971А': '+Ек', '2Т930Б': '+Ек'}
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'drawings.zip'
+            for transistor, output_rail in outputs.items():
+                row = next(r for r in rows if (r.get('ok') or {}).get('transistor') == transistor)
+                sections = {k: row['params' if k == 'ssc' else k] for k in ('ag', 'ok', 'ssc', 'bkf')}
+                write_schematics(get_schematic_models(sections), self.student, path)
+                with self.subTest(transistor=transistor), ZipFile(path) as archive:
+                    combined = PdfReader(BytesIO(archive.read('Схемы АГ и ОК с перечнями.pdf')))
+                    for unit, sheet, labels in [('АГ', 0, ('−Еп',)), ('ОК', 2, ('+Есм', output_rail))]:
+                        native = archive.read(f'{unit}/{unit}.kicad_sch').decode()
+                        library = archive.read(f'{unit}/УГО-{unit}.kicad_sym').decode()
+                        separate = PdfReader(BytesIO(archive.read(f'{unit}/{unit}.pdf')))
+                        for label in labels:
+                            for text in (native, library):
+                                self.assertIn(f'(text "{label}"', text)
+                                self.assertIn(f'(name "{label}"', text)
+                            for page in (separate.pages[0], combined.pages[sheet]):
+                                self.assertIn(label, page.extract_text())
+                                self.assertNotRegex(page.extract_text(), r'[+−-]\d+(?:[.,]\d+)?\s*В\b')
+
     def test_unsupported_topology_preserves_existing_archive(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / 'output.zip'

@@ -8,7 +8,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from pypdf import PdfWriter
 
 from note_cover import TEACHER, _short_name
-from ssc import _format
 
 
 def check_profile(models):
@@ -72,8 +71,10 @@ def write_schematics(models, student, target):
     from schematic_parts import build_parts, write_parts
 
     stamp = _stamp_fields(student)
-    stamp['supply_label'] = '-' + _format(models['ag']['result']['supply_v'], 2) + ' В'
-    stamp['drain_label'] = '+' + _format(models['ok']['result']['ec_v']) + ' В'
+    rails = {
+        'ag': '−Еп' if models['ag']['result']['polarity'].startswith('p') else '+Еп',
+        'ok': '+Ес' if templates['ok'] == 'ok' else '+Ек',
+    }
     group = stamp['group'] or '____'
     destination = Path(target).expanduser().resolve()
     if destination.suffix.lower() != '.zip':
@@ -86,7 +87,7 @@ def write_schematics(models, student, target):
         for unit, short, number in [('ag', 'АГ', '01'), ('ok', 'ОК', '02')]:
             directory = root / short
             directory.mkdir()
-            fields = dict(stamp, code=f"ЛЭТИ.{group}.{stamp['variant']}.{number} Э3")
+            fields = dict(stamp, supply_label=rails[unit], code=f"ЛЭТИ.{group}.{stamp['variant']}.{number} Э3")
             parts = build_parts(unit, models[unit])
             write_cad(unit, directory, {item['ref']: item['value'] for item in parts}, fields,
                       templates[unit], designations={item['ref']: item['name'] for item in parts})
